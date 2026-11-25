@@ -1,0 +1,50 @@
+name: Update lists
+
+# Rebuilds the bundled blocklists from their upstream sources once a week and
+# opens a pull request when something changed. Nothing is fetched at run time
+# by the extension itself: a list reaches people only through a release.
+#
+# Needs the repository setting "Allow GitHub Actions to create and approve pull
+# requests" (Settings, Actions, General). Pull requests opened by this job do not
+# start the Checks workflow by themselves, so the job runs the checks first.
+
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Rebuild the lists
+        run: npm run data
+      - name: Check that the build still passes
+        run: npm run check
+      - name: Open a pull request if a list changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- data/generated; then
+            echo "Lists are unchanged."
+            exit 0
+          fi
+          branch="lists/$(date -u +%Y-%m-%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add data/generated
+          git commit -m "Update bundled lists"
+          git push -u origin "$branch"
+          gh pr create --title "Update bundled lists" --body "Weekly rebuild of the lists in data/generated from the sources named in data/sources.json. Versions are pinned in data/generated/sources.lock.json. Review the size of the change before merging." --base main --head "$branch"
