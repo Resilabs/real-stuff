@@ -1,128 +1,246 @@
-import type { ClassifierVerdict } from '../shared/messages';
+import {
+  classifierActive,
+  loadPro,
+  normalizePro,
+  reviewSample,
+  savePro,
+  serviceBase,
+  servicePath,
+  type ProState,
+} from '../shared/pro';
 import { loadSettings } from '../shared/settings';
 import { dayKey } from '../shared/stats';
 
 /**
- * Client for the optional remote classifiers.
+ * Client for the Pro classifier service (docs/CLASSIFIER_API.md).
  *
- * Nothing is sent anywhere unless the user has entered an endpoint. Requests
- * go out from the worker so they do not depend on the page's CORS or CSP.
- *
- * Wire format (kept deliberately small so any service can implement it):
- *   text   POST <endpoint>  application/json   {"text": "..."}
- *   audio  POST <endpoint>  multipart/form-data, one file field named "audio"
- *   reply  {"prediction": "ai" | "human", "confidence": 0..1}
- *          ("label" and "score" are accepted as aliases)
+ * Nothing in this file touches the network unless the user has saved a licence
+ * key, a service address is known, the service has confirmed a Pro plan and
+ * the classifier switch is on. Requests go out from the worker, so pages never
+ * see the key and the page's own rules for network requests do not apply.
  */
 
-export const CLASSIFIER_LIMITS = {
-  perDay: 40,
-  minGapMs: 30_000,
-  audioMaxBytes: 2 * 1024 * 1024,
-  textMaxChars: 10_000,
-  timeoutMs: 20_000,
+export const CLASSIFY_LIMITS = {
+  /** Texts per request to the service. */
+  batch: 16,
+  /** New texts a day from this browser. The service keeps its own quota; this one guards against runaway pages. */
+  perDay: 200,
+  timeoutMs: 15_000,
+  cacheEntries: 4000,
+  cacheDays: 30,
+  /** Pause after the service fails or asks for a break. */
+  pauseMs: 5 * 60_000,
+  maxPauseMs: 60 * 60_000,
 } as const;
 
-type Kind = 'audio' | 'text';
+const CACHE_KEY = 'classifier:cache';
+const BUDGET_KEY = 'classifier:budget';
+const DAY_MS = 86_400_000;
 
-interface Budget {
-  day: string;
-  used: number;
-  last: number;
-}
+/** Text hash -> [score, day it was scored]. Only hashes and scores are kept, never the text. */
+type Cache = Map<string, [number, number]>;
 
-async function takeBudget(kind: Kind): Promise<string | null> {
-  const key = `classifier:${kind}`;
-  const now = new Date();
-  const stored = (await chrome.storage.local.get(key))[key] as Budget | undefined;
-  const budget: Budget =
-    stored && stored.day === dayKey(now) ? stored : { day: dayKey(now), used: 0, last: 0 };
-  if (budget.used >= CLASSIFIER_LIMITS.perDay) return 'daily limit reached';
-  if (now.getTime() - budget.last < CLASSIFIER_LIMITS.minGapMs) return 'too soon after the previous request';
-  budget.used += 1;
-  budget.last = now.getTime();
-  await chrome.storage.local.set({ [key]: budget });
-  return null;
-}
+let cache: Cache | null = null;
+let cacheTimer: ReturnType<typeof setTimeout> | null = null;
+let pausedUntil = 0;
 
-function validEndpoint(raw: string): URL | null {
-  try {
-    const url = new URL(raw);
-    const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
-    if (url.protocol === 'https:' || (url.protocol === 'http:' && local)) return url;
-  } catch {
-    /* not a URL */
+const today = (): number => Math.floor(Date.now() / DAY_MS);
+
+async function loadCache(): Promise<Cache> {
+  if (cache) return cache;
+  const stored = (await chrome.storage.local.get(CACHE_KEY))[CACHE_KEY];
+  const loaded: Cache = new Map();
+  if (stored && typeof stored === 'object') {
+    for (const [id, value] of Object.entries(stored as Record<string, unknown>)) {
+      if (Array.isArray(value) && typeof value[0] === 'number' && typeof value[1] === 'number') loaded.set(id, [value[0], value[1]]);
+    }
   }
-  return null;
+  cache = loaded;
+  return loaded;
 }
 
-async function request(endpoint: URL, init: RequestInit): Promise<ClassifierVerdict> {
+function saveCacheSoon(): void {
+  if (cacheTimer) return;
+  cacheTimer = setTimeout(() => {
+    cacheTimer = null;
+    if (!cache) return;
+    const cutoff = today() - CLASSIFY_LIMITS.cacheDays;
+    let rows = [...cache].filter(([, value]) => value[1] >= cutoff);
+    if (rows.length > CLASSIFY_LIMITS.cacheEntries) {
+      rows = rows.sort((a, b) => b[1][1] - a[1][1]).slice(0, CLASSIFY_LIMITS.cacheEntries);
+    }
+    cache = new Map(rows);
+    void chrome.storage.local.set({ [CACHE_KEY]: Object.fromEntries(rows) });
+  }, 1500);
+}
+
+function fresh(known: Cache, id: string): number | null {
+  const hit = known.get(id);
+  return hit && today() - hit[1] <= CLASSIFY_LIMITS.cacheDays ? hit[0] : null;
+}
+
+/** Short, stable name for a piece of text: the first 16 bytes of its SHA-256, in hex. */
+export async function digest(text: string): Promise<string> {
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+  let out = '';
+  for (let i = 0; i < 16; i++) out += (hash[i] ?? 0).toString(16).padStart(2, '0');
+  return out;
+}
+
+/** How many of `want` new texts may still be sent today. */
+async function takeBudget(want: number): Promise<number> {
+  const day = dayKey(new Date());
+  const stored = (await chrome.storage.local.get(BUDGET_KEY))[BUDGET_KEY] as { day?: string; used?: number } | undefined;
+  const used = stored && stored.day === day ? Number(stored.used) || 0 : 0;
+  const granted = Math.max(0, Math.min(want, CLASSIFY_LIMITS.perDay - used));
+  if (granted > 0) await chrome.storage.local.set({ [BUDGET_KEY]: { day, used: used + granted } });
+  return granted;
+}
+
+function pause(retryAfter: string | null): void {
+  const seconds = Number(retryAfter);
+  const ms = retryAfter && Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : CLASSIFY_LIMITS.pauseMs;
+  pausedUntil = Date.now() + Math.min(ms, CLASSIFY_LIMITS.maxPauseMs);
+}
+
+async function withTimeout<T>(run: (signal: AbortSignal) => Promise<T>): Promise<T> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), CLASSIFIER_LIMITS.timeoutMs);
+  const timer = setTimeout(() => controller.abort(), CLASSIFY_LIMITS.timeoutMs);
   try {
-    const response = await fetch(endpoint, { ...init, signal: controller.signal, credentials: 'omit' });
-    if (!response.ok) return { ok: false, error: `service answered ${response.status}` };
-    const body = (await response.json()) as Record<string, unknown>;
-    const prediction = String(body.prediction ?? body.label ?? '').toLowerCase();
-    const confidence = Number(body.confidence ?? body.score);
-    if (!prediction || !Number.isFinite(confidence)) return { ok: false, error: 'unexpected reply shape' };
-    return { ok: true, prediction, confidence: Math.min(1, Math.max(0, confidence)) };
-  } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : 'request failed' };
+    return await run(controller.signal);
   } finally {
     clearTimeout(timer);
   }
 }
 
-/** Scripts the reference service rejects up front; mirrored so behaviour matches. */
-const NON_LATIN = /[\u0400-\u04FF\u0600-\u06FF\u0900-\u097F\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]/;
-
-export async function classifyText(text: string): Promise<ClassifierVerdict> {
-  const settings = await loadSettings();
-  const endpoint = validEndpoint(settings.textEndpoint);
-  if (!endpoint) return { ok: false, error: 'no text endpoint configured' };
-  const clean = text.trim();
-  if (clean.length < 50) return { ok: false, error: 'text too short' };
-  if (clean.length > CLASSIFIER_LIMITS.textMaxChars) return { ok: false, error: 'text too long' };
-  if (NON_LATIN.test(clean)) return { ok: false, error: 'unsupported script' };
-  const refused = await takeBudget('text');
-  if (refused) return { ok: false, error: refused };
-  return request(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text: clean }),
-  });
-}
-
-function decodeBase64(base64: string): Uint8Array {
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return bytes;
-}
-
-export async function classifyAudio(base64: string, mime: string): Promise<ClassifierVerdict> {
-  const settings = await loadSettings();
-  const endpoint = validEndpoint(settings.audioEndpoint);
-  if (!endpoint) return { ok: false, error: 'no audio endpoint configured' };
-  let bytes: Uint8Array;
+/** One request to the service. Returns the scores it gave, or null when it gave none. */
+async function ask(base: string, key: string, items: { id: string; text: string }[]): Promise<Map<string, number> | null> {
   try {
-    bytes = decodeBase64(base64);
+    return await withTimeout(async (signal) => {
+      const response = await fetch(servicePath(base, 'classify'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+        body: JSON.stringify({ v: 1, items: items.map((item) => ({ id: item.id, kind: 'text', text: item.text })) }),
+        credentials: 'omit',
+        cache: 'no-store',
+        signal,
+      });
+      if (response.status === 401 || response.status === 402 || response.status === 403) {
+        // The plan lapsed or the key was withdrawn: stop asking until the user checks the key again.
+        const pro = await loadPro();
+        await savePro({
+          ...pro,
+          plan: 'free',
+          checkedAt: Date.now(),
+          note: response.status === 402 ? 'This key has no active Pro plan.' : 'The service did not accept this key.',
+        });
+        return null;
+      }
+      if (!response.ok) {
+        pause(response.headers.get('Retry-After'));
+        return null;
+      }
+      const body = (await response.json()) as { results?: unknown };
+      const scores = new Map<string, number>();
+      if (Array.isArray(body.results)) {
+        for (const row of body.results as { id?: unknown; ai?: unknown }[]) {
+          if (row && typeof row.id === 'string' && typeof row.ai === 'number' && Number.isFinite(row.ai)) {
+            scores.set(row.id, Math.min(1, Math.max(0, row.ai)));
+          }
+        }
+      }
+      return scores;
+    });
   } catch {
-    return { ok: false, error: 'bad audio payload' };
+    pause(null);
+    return null;
   }
-  if (bytes.byteLength === 0) return { ok: false, error: 'empty audio' };
-  if (bytes.byteLength > CLASSIFIER_LIMITS.audioMaxBytes) return { ok: false, error: 'audio too large' };
-  const refused = await takeBudget('audio');
-  if (refused) return { ok: false, error: refused };
-  const type = mime || 'audio/webm';
-  const extension = type.includes('ogg') ? 'ogg' : type.includes('mp4') ? 'm4a' : 'webm';
-  const form = new FormData();
-  form.append('audio', new Blob([bytes as BlobPart], { type }), `clip.${extension}`);
-  return request(endpoint, { method: 'POST', body: form });
 }
 
-export async function classifierConfigured(): Promise<{ audio: boolean; text: boolean }> {
-  const settings = await loadSettings();
-  return { audio: validEndpoint(settings.audioEndpoint) !== null, text: validEndpoint(settings.textEndpoint) !== null };
+/**
+ * Scores for `texts`, in the same order: 0 means written by a person, 1 means
+ * AI. null means no verdict: the text is too short, a limit was reached, or
+ * the service did not answer. A missing verdict never hides anything.
+ */
+export async function classifyTexts(texts: string[]): Promise<(number | null)[]> {
+  const out: (number | null)[] = texts.map(() => null);
+  const [settings, pro] = await Promise.all([loadSettings(), loadPro()]);
+  const base = serviceBase(pro);
+  if (!base || !classifierActive(settings, pro)) return out;
+
+  const known = await loadCache();
+  const ids: (string | null)[] = [];
+  const missing = new Map<string, string>();
+  for (let i = 0; i < texts.length; i++) {
+    const sample = reviewSample(String(texts[i] ?? ''));
+    if (!sample) {
+      ids.push(null);
+      continue;
+    }
+    const id = await digest(sample);
+    ids.push(id);
+    const score = fresh(known, id);
+    if (score !== null) out[i] = score;
+    else missing.set(id, sample);
+  }
+  if (missing.size === 0 || Date.now() < pausedUntil) return out;
+
+  const granted = await takeBudget(missing.size);
+  const queue = [...missing].slice(0, granted).map(([id, text]) => ({ id, text }));
+  for (let at = 0; at < queue.length; at += CLASSIFY_LIMITS.batch) {
+    const scores = await ask(base, pro.key, queue.slice(at, at + CLASSIFY_LIMITS.batch));
+    if (!scores) break;
+    for (const [id, score] of scores) if (missing.has(id)) known.set(id, [score, today()]);
+    saveCacheSoon();
+  }
+  ids.forEach((id, i) => {
+    if (id && out[i] === null) out[i] = fresh(known, id);
+  });
+  return out;
+}
+
+/** Ask the service whether the saved key is good, and store the answer. */
+export async function checkLicence(): Promise<ProState> {
+  const pro = await loadPro();
+  const done = async (patch: Partial<ProState>): Promise<ProState> => {
+    const next = normalizePro({ ...pro, ...patch, checkedAt: Date.now() });
+    await savePro(next);
+    return next;
+  };
+  if (!pro.key) return done({ plan: 'free', note: '' });
+  const base = serviceBase(pro);
+  if (!base) {
+    return done({
+      plan: 'free',
+      note: pro.service ? 'That service address cannot be used. It has to start with https://' : 'This release has no classifier service yet.',
+    });
+  }
+  try {
+    return await withTimeout(async (signal) => {
+      const response = await fetch(servicePath(base, 'licence'), {
+        headers: { Authorization: `Bearer ${pro.key}` },
+        credentials: 'omit',
+        cache: 'no-store',
+        signal,
+      });
+      if (response.status === 401 || response.status === 403) return done({ plan: 'free', note: 'The service did not accept this key.' });
+      // An outage must not take Pro away from someone who has it: leave the plan as it was.
+      if (!response.ok) return done({ note: `The service answered with an error (${response.status}). Nothing was changed.` });
+      const body = (await response.json()) as { plan?: unknown; until?: unknown };
+      if (body.plan !== 'pro') return done({ plan: 'free', note: 'This key has no active Pro plan.' });
+      const until = typeof body.until === 'string' && /^\d{4}-\d{2}-\d{2}/.test(body.until) ? ` Paid until ${body.until.slice(0, 10)}.` : '';
+      pausedUntil = 0;
+      return done({ plan: 'pro', note: `Pro is active.${until}` });
+    });
+  } catch {
+    return done({ note: 'The service could not be reached. Nothing was changed.' });
+  }
+}
+
+/** Forget everything held in memory. For tests. */
+export function resetClassifier(): void {
+  cache = null;
+  pausedUntil = 0;
+  if (cacheTimer) clearTimeout(cacheTimer);
+  cacheTimer = null;
 }

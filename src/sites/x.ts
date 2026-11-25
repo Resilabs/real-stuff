@@ -14,6 +14,11 @@ const POST_TEXT = '[data-testid="tweetText"]';
 
 const onStatusPage = () => location.pathname.includes('/status/');
 
+const postText = (post: Element): string =>
+  queryAll(post, POST_TEXT)
+    .map((node) => rawText(node))
+    .join(' \n ');
+
 /** Links into Grok, ignoring the "edit image with Grok" shortcuts X adds to every image. */
 function sharesGrok(post: Element): boolean {
   const links = queryAll<HTMLAnchorElement>(post, 'a[href*="grok.com"]');
@@ -28,10 +33,7 @@ export function xModule(ctx: PageContext): void {
     ctx.filter({
       items: POST,
       kind: 'post',
-      text: (post) =>
-        queryAll(post, POST_TEXT)
-          .map((node) => rawText(node))
-          .join(' \n '),
+      text: postText,
       key: (post) => post.querySelector('a[href*="/status/"]')?.getAttribute('href') ?? '',
       decide: (post, text) => {
         if (mainPost && (post === mainPost || mainPost.contains(post))) return null;
@@ -41,6 +43,8 @@ export function xModule(ctx: PageContext): void {
         }
         return sharesGrok(post) ? 'rule' : null;
       },
+      // Pro: long posts in feeds only. A post you opened is yours to read.
+      ...(status ? {} : { review: postText }),
     });
   });
 }

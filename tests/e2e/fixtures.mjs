@@ -1,6 +1,8 @@
 // Fixture pages for the browser test, keyed by host. Each returns HTML for a path.
 // The markup imitates only the hooks the extension looks for; it is not a copy of the real sites.
 
+const filler = 'We walked the coast path and counted the boats in the harbour. '.repeat(8);
+
 const page = (title, body) => `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title></head><body>${body}</body></html>`;
 
 export const FIXTURES = {
@@ -21,6 +23,8 @@ export const FIXTURES = {
          <ytd-channel-name><a href="/@bikeshed">Bike Shed</a></ytd-channel-name></ytd-rich-item-renderer>
        <ytd-rich-item-renderer id="v2" style="display:block"><a href="/watch?v=v2">I let ChatGPT plan my week</a>
          <ytd-channel-name><a href="/@dailyvlogs">Daily Vlogs</a></ytd-channel-name></ytd-rich-item-renderer>
+       <ytd-rich-item-renderer id="v3" style="display:block"><a href="/watch?v=v3">Rainy night beats</a>
+         <ytd-channel-name><a href="/@YT_HANDLE">A listed channel</a></ytd-channel-name></ytd-rich-item-renderer>
        <button id="ask" aria-label="Ask">Ask</button>`,
     ),
 
@@ -41,7 +45,10 @@ export const FIXTURES = {
       'X',
       `<a id="grok" aria-label="Grok" href="/i/grok">Grok</a>
        <article id="t1" data-testid="tweet"><div data-testid="tweetText">Just shipped my new AI agent</div></article>
-       <article id="t2" data-testid="tweet"><div data-testid="tweetText">Lovely weather in Lisbon</div></article>`,
+       <article id="t2" data-testid="tweet"><div data-testid="tweetText">Lovely weather in Lisbon</div></article>
+       <div style="height:1600px"></div>
+       <article id="t3" data-testid="tweet"><div data-testid="tweetText">Let us delve into the rich tapestry of coastal walks. ${filler}</div></article>
+       <article id="t4" data-testid="tweet"><div data-testid="tweetText">${filler}</div></article>`,
     ),
 
   'open.spotify.com': () =>

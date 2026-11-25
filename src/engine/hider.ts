@@ -24,7 +24,7 @@ export type ContentKind =
   | 'email'
   | 'item';
 
-const STYLE_ID = 'aif-hide-style';
+const STYLE_ID = 'rs-hide-style';
 
 const BASE_CSS = `[${HIDDEN_ATTR}] { display: none !important; }`;
 
@@ -116,6 +116,13 @@ export class Hider {
   forget(target: Element): void {
     this.reveal(target);
     this.counted.delete(target);
+  }
+
+  /** Hidden elements that are still part of the page. */
+  connectedCount(): number {
+    let n = 0;
+    for (const node of this.hidden) if (node.isConnected) n++;
+    return n;
   }
 
   isHidden(target: Element): boolean {

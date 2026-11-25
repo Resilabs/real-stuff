@@ -46,7 +46,7 @@ describe('Hider', () => {
 
     hider.uninstall();
     expect(document.querySelectorAll(`[${HIDDEN}]`)).toHaveLength(0);
-    expect(document.getElementById('aif-hide-style')).toBeNull();
+    expect(document.getElementById('rs-hide-style')).toBeNull();
   });
 
   it('hides elements inside shadow roots with an inline style and puts the old value back', () => {
@@ -126,14 +126,36 @@ describe('PageContext.filter', () => {
     ctx.dispose();
   });
 
-  it('applies custom keywords only with the pro feature', () => {
+  it('applies custom keywords only when their switch is on', () => {
     const lists = { keywords: ['crypto'] };
-    const free = makeContext('example.org', {}, lists);
-    const pro = makeContext('example.org', { plan: 'pro', features: { customLists: true } }, lists);
-    expect(free.judge('crypto prices today')).toBeNull();
-    expect(pro.judge('crypto prices today')).toBe('custom-keyword');
-    free.dispose();
-    pro.dispose();
+    const off = makeContext('example.org', {}, lists);
+    const on = makeContext('example.org', { features: { customLists: true } }, lists);
+    expect(off.judge('crypto prices today')).toBeNull();
+    expect(on.judge('crypto prices today')).toBe('custom-keyword');
+    off.dispose();
+    on.dispose();
+  });
+
+  it('stands down on a page whose own subject is AI', () => {
+    document.title = 'ChatGPT explained | Example Encyclopedia';
+    const ctx = makeContext('example.org');
+    expect(ctx.judge('How ChatGPT was trained')).toBeNull();
+    ctx.dispose();
+    document.title = 'Cooking | Example Encyclopedia';
+    const other = makeContext('example.org');
+    expect(other.judge('How ChatGPT was trained')).toBe('keyword');
+    other.dispose();
+    document.title = '';
+  });
+
+  it('uses the balanced mode and allow-phrases from settings', () => {
+    const balanced = makeContext('example.org', { keywordMode: 'balanced' });
+    expect(balanced.judge('Claude Monet at the museum')).toBeNull();
+    expect(balanced.judge('Claude 3.5 writes code')).toBe('keyword');
+    balanced.dispose();
+    const allowed = makeContext('example.org', {}, { allowPhrases: ['Gemini horoscope'] });
+    expect(allowed.judge('Gemini horoscope for today')).toBeNull();
+    allowed.dispose();
   });
 });
 
@@ -145,17 +167,16 @@ describe('CosmeticLayer', () => {
       <a id="link" class="promo" data-ai="1">x</a>`;
     const ctx = makeContext('example.org');
     ctx.start();
-    const layer = new CosmeticLayer(ctx.hider, ctx.scanner, 'ai-feature', new Set([0]));
+    const layer = new CosmeticLayer(ctx.hider, ctx.scanner, 'ai-feature');
     layer.addLocal([
       rule('example.org##.ai-box'),
       rule('example.org#?#li span:has-text(/^Search Assist$/):upward(li)'),
       rule('example.org##a.promo:remove-attr(data-ai)'),
-      rule('example.org##.from-another-source', 2),
     ]);
     layer.start();
     ctx.scanner.runNow();
 
-    const sheet = document.getElementById('aif-cosmetic-style')!.textContent ?? '';
+    const sheet = document.getElementById('rs-cosmetic-style')!.textContent ?? '';
     expect(sheet).toContain('.ai-box{display:none!important}');
     expect(getComputedStyle(document.getElementById('box')!).display).toBe('none');
     expect(hiddenIds()).toEqual(['one']);
@@ -163,7 +184,7 @@ describe('CosmeticLayer', () => {
 
     layer.stop();
     ctx.dispose();
-    expect(document.getElementById('aif-cosmetic-style')).toBeNull();
+    expect(document.getElementById('rs-cosmetic-style')).toBeNull();
     expect(hiddenIds()).toEqual([]);
   });
 
@@ -172,10 +193,10 @@ describe('CosmeticLayer', () => {
     document.body.innerHTML = '<div id="x" class="ai-answer">x</div>';
     const ctx = makeContext('example.org');
     ctx.start();
-    const layer = new CosmeticLayer(ctx.hider, ctx.scanner, 'ai-answer', new Set([0]));
+    const layer = new CosmeticLayer(ctx.hider, ctx.scanner, 'ai-answer');
     layer.addLocal([rule('example.org##:matches-path(/search) .ai-answer')]);
     layer.start();
-    expect(document.getElementById('aif-cosmetic-style')).toBeNull();
+    expect(document.getElementById('rs-cosmetic-style')).toBeNull();
     layer.stop();
     ctx.dispose();
   });
@@ -187,11 +208,11 @@ describe('in-page UI', () => {
     const player = document.getElementById('player')!;
     let ran = 0;
     const handle = showOverlay(player, 'Flagged', [{ label: 'Go', run: () => void ran++ }]);
-    expect(player.querySelector('[data-aif-ui="overlay"]')).not.toBeNull();
+    expect(player.querySelector('[data-rs-ui="overlay"]')).not.toBeNull();
     expect(handle.open).toBe(true);
     handle.close();
     expect(handle.open).toBe(false);
-    expect(player.querySelector('[data-aif-ui="overlay"]')).toBeNull();
+    expect(player.querySelector('[data-rs-ui="overlay"]')).toBeNull();
     expect(ran).toBe(0);
   });
 
@@ -200,9 +221,9 @@ describe('in-page UI', () => {
     const post = document.getElementById('post')!;
     const restore = showPlaceholder(post, 'Hidden');
     expect(post.style.display).toBe('none');
-    expect(document.querySelector('[data-aif-ui="placeholder"]')).not.toBeNull();
+    expect(document.querySelector('[data-rs-ui="placeholder"]')).not.toBeNull();
     restore();
     expect(post.style.display).toBe('');
-    expect(document.querySelector('[data-aif-ui="placeholder"]')).toBeNull();
+    expect(document.querySelector('[data-rs-ui="placeholder"]')).toBeNull();
   });
 });

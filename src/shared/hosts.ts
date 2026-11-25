@@ -63,8 +63,8 @@ export interface SiteClass {
   /** Label used in stats ("By platform"). */
   platform: string;
   /**
-   * Pro-only sites keep working even when the host is on the exclusion list,
-   * because the user opted in to them explicitly.
+   * Sites the user opts in to keep working even when the host is on the
+   * exclusion list, because the choice was explicit.
    */
   exemptFromExclusions?: boolean;
 }
@@ -117,7 +117,7 @@ export function classifyHost(rawHost: string): SiteClass {
   if (domainMatches(host, 'reddit.com')) return { site: 'reddit', feature: 'reddit', platform: 'Reddit' };
   if (isBrandHost(host, 'pinterest')) return { site: 'pinterest', feature: 'pinterest', platform: 'Pinterest' };
   if (domainMatches(host, 'linkedin.com')) {
-    return { site: 'linkedin', feature: 'textDetection', platform: 'LinkedIn', exemptFromExclusions: true };
+    return { site: 'linkedin', feature: 'linkedin', platform: 'LinkedIn', exemptFromExclusions: true };
   }
   if (domainMatches(host, 'spotify.com')) return { site: 'spotify', feature: 'music', platform: 'Spotify' };
   if (domainMatches(host, 'soundcloud.com')) return { site: 'soundcloud', feature: 'music', platform: 'SoundCloud' };
@@ -282,7 +282,7 @@ function isExcludedPath(host: string, path: string): boolean {
 
 const AI_TOOL_CATEGORIES = ['aiPlatforms', 'aiWriting', 'aiMedia', 'aiDev'] as const;
 
-/** Hosts that are AI products themselves. Nothing runs there, including opt-in Pro modules. */
+/** Hosts that are AI products themselves. Nothing runs there, including modules that are switched on by hand. */
 export function isAiToolHost(rawHost: string): boolean {
   const host = normalizeHost(rawHost);
   for (const category of AI_TOOL_CATEGORIES) {
@@ -291,7 +291,23 @@ export function isAiToolHost(rawHost: string): boolean {
   return false;
 }
 
+const PRIVATE_SUFFIXES = ['.localhost', '.local', '.internal', '.intranet', '.lan', '.home', '.corp', '.test', '.example', '.invalid'];
+
+/**
+ * Hosts that are not public websites: this machine, a private network, or a
+ * development server. Hiding rows there can only get in the way of work.
+ */
+export function isPrivateHost(rawHost: string): boolean {
+  const host = rawHost.toLowerCase().replace(/^\[|\]$/g, '');
+  if (!host || host === 'localhost') return true;
+  if (host.includes(':')) return true; // IPv6 literal
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) return true; // IPv4 literal
+  if (!host.includes('.')) return true; // single-label intranet name
+  return PRIVATE_SUFFIXES.some((suffix) => host.endsWith(suffix));
+}
+
 export function isExcludedHost(rawHost: string, path = '/'): boolean {
+  if (isPrivateHost(rawHost)) return true;
   const host = normalizeHost(rawHost);
   if (anyDomain(host, EXCLUDED_FLAT)) return true;
   const dotted = '.' + host;

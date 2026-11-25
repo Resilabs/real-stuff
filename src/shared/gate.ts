@@ -1,17 +1,10 @@
-import { featureInfo, type FeatureKey } from './features';
+import type { FeatureKey } from './features';
 import { classifyHost, isAiToolHost, isExcludedHost, isNewsSite, type SiteClass } from './hosts';
 import { featureToggled, type Schedule, type Settings } from './settings';
 
-/* ------------------------------- entitlements ------------------------------ */
-
-/** Does the user's plan include this feature at all? */
-export function planAllows(settings: Settings, key: FeatureKey): boolean {
-  return featureInfo(key).tier === 'free' || settings.plan === 'pro';
-}
-
-/** Plan allows it and the toggle is on. */
+/** Is this switch on? */
 export function hasFeature(settings: Settings, key: FeatureKey): boolean {
-  return planAllows(settings, key) && featureToggled(settings, key);
+  return featureToggled(settings, key);
 }
 
 /* --------------------------------- schedule -------------------------------- */
@@ -52,8 +45,7 @@ export type OffReason =
   | 'page-off'
   | 'excluded-host'
   | 'news-site'
-  | 'feature-off'
-  | 'plan';
+  | 'feature-off';
 
 export interface GateInput {
   settings: Settings;
@@ -91,7 +83,6 @@ export function evaluateGate(input: GateInput): GateState {
 
   if (site.site === 'generic' && isNewsSite(host) && !hasFeature(settings, 'news')) return off('news-site');
 
-  if (!planAllows(settings, site.feature)) return off('plan');
   if (!featureToggled(settings, site.feature)) return off('feature-off');
 
   return { active: true, reason: null, site };

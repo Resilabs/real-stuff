@@ -1,11 +1,9 @@
-import { TextSampler } from '../classify/text';
 import type { PageContext } from '../engine/context';
 import { queryAll, rawText } from '../engine/dom';
 
 /**
- * LinkedIn (a paid-tier site in the reference product). Feed posts that
- * mention AI are hidden, and long posts can additionally be sent to the text
- * classifier when one is configured.
+ * LinkedIn. Feed posts that mention AI are hidden. Off unless switched on in
+ * settings. With Pro, long posts that got through can be sent to the classifier.
  */
 
 const POST_NEW = 'div[role="listitem"]';
@@ -19,22 +17,22 @@ function posts(): HTMLElement[] {
   return [...items, ...legacy];
 }
 
+/** The words of the post itself, without the author's name, buttons and counters. */
 function bodyText(post: Element): string {
-  const parts = queryAll(post, BODY)
+  return queryAll(post, BODY)
     .filter((span) => !span.parentElement?.closest(BODY))
-    .map((span) => rawText(span));
-  return parts.join(' ');
+    .map((span) => rawText(span))
+    .join(' ');
 }
 
 export function linkedinModule(ctx: PageContext): void {
-  const sampler = new TextSampler(ctx, { posts, textOf: bodyText });
   ctx.scanner.add(() => {
     ctx.filter({
       items: posts,
       kind: 'post',
       key: (post) => post.getAttribute('data-id') ?? post.getAttribute('data-urn') ?? '',
       decide: (_post, text) => ctx.judge(text),
+      review: bodyText,
     });
-    sampler.scan();
   });
 }

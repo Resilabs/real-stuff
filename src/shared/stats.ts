@@ -23,17 +23,10 @@ export interface StatsSnapshot extends StatsData {
   today: number;
   week: number;
   month: number;
-  hoursSaved: number;
 }
 
 export const KEEP_DAYS = 62;
 export const RECENT_LIMIT = 30;
-
-/**
- * Minutes credited per hidden item when estimating "time saved".
- * The reference product uses 10; see docs/OPEN_QUESTIONS.md before trusting it.
- */
-export const MINUTES_SAVED_PER_ITEM = 10;
 
 export function emptyStats(now = Date.now()): StatsData {
   return { total: 0, days: {}, byPlatform: {}, byKind: {}, recent: [], since: now };
@@ -91,8 +84,8 @@ function weekStart(date: Date): Date {
 }
 
 /**
- * Period totals follow the calendar, as in the reference product:
- * "week" is the current ISO week and "month" the current calendar month.
+ * Period totals follow the calendar: "week" is the current ISO week and
+ * "month" the current calendar month.
  */
 export function snapshot(stats: StatsData, now: Date): StatsSnapshot {
   const todayKey = dayKey(now);
@@ -109,6 +102,5 @@ export function snapshot(stats: StatsData, now: Date): StatsSnapshot {
     today: stats.days[todayKey] ?? 0,
     week,
     month,
-    hoursSaved: Math.round((stats.total * MINUTES_SAVED_PER_ITEM) / 60),
   };
 }

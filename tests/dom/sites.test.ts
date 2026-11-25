@@ -22,7 +22,7 @@ function run(url: string, html: string, settings: Partial<Settings> = {}, lists:
   return context;
 }
 
-const overlays = () => document.querySelectorAll('[data-aif-ui="overlay"]').length;
+const overlays = () => document.querySelectorAll('[data-rs-ui="overlay"]').length;
 
 beforeEach(() => {
   document.head.innerHTML = '';
@@ -109,17 +109,17 @@ describe('YouTube', () => {
     expect(hiddenIds()).toEqual(['v2', 'v3', 'v4']);
   });
 
-  it('applies your own block and allow lists with the pro feature', async () => {
+  it('applies your own block and allow lists when their switch is on', async () => {
     const html =
       card('v1', 'Restoring a 1970s road bike', 'Bike Shed', 'bikeshed') +
       card('v2', 'How I use AI for research', 'Trusted Science', 'trustedscience');
     const lists = { ytBlocked: ['bike shed'], ytAllowed: ['Trusted Science'] };
-    run('https://www.youtube.com/', html, { plan: 'pro', features: { customLists: true } }, lists);
+    run('https://www.youtube.com/', html, { features: { customLists: true } }, lists);
     await settle();
     expect(hiddenIds()).toEqual(['v1']);
     ctx?.dispose();
 
-    run('https://www.youtube.com/', html, {}, lists); // free plan: lists are ignored
+    run('https://www.youtube.com/', html, {}, lists); // switch off: lists are ignored
     await settle();
     expect(hiddenIds()).toEqual(['v2']);
   });
@@ -154,7 +154,7 @@ describe('YouTube', () => {
   it('warns on the watch page for an AI hashtag', () => {
     run('https://www.youtube.com/watch?v=abc', watch('Enjoy! #ocean #aivideo'));
     expect(overlays()).toBe(1);
-    expect(document.querySelector('#movie_player [data-aif-ui="overlay"]')).not.toBeNull();
+    expect(document.querySelector('#movie_player [data-rs-ui="overlay"]')).not.toBeNull();
     expect(worker.counts).toEqual([{ n: 1, kind: 'video', platform: 'YouTube' }]);
     ctx!.scanner.runNow();
     expect(worker.counts).toHaveLength(1); // one warning per video
@@ -248,7 +248,7 @@ describe('Google', () => {
 
     const answer = document.getElementById('ans')!;
     expect(answer.style.display).toBe('none');
-    expect(answer.previousElementSibling?.getAttribute('data-aif-ui')).toBe('placeholder');
+    expect(answer.previousElementSibling?.getAttribute('data-rs-ui')).toBe('placeholder');
     expect(document.getElementById('ans2')!.style.display).toBe(''); // collapsed entry is left alone
     expect(hiddenIds()).toEqual([]); // the section itself is never hidden
     expect(worker.counts).toEqual([{ n: 1, kind: 'ai-answer', platform: 'Google' }]);
@@ -256,7 +256,7 @@ describe('Google', () => {
     context.dispose();
     ctx = null;
     expect(answer.style.display).toBe('');
-    expect(document.querySelector('[data-aif-ui="placeholder"]')).toBeNull();
+    expect(document.querySelector('[data-rs-ui="placeholder"]')).toBeNull();
   });
 
   it('hides AI Mode controls and thread buttons but never the search box', () => {
@@ -273,7 +273,7 @@ describe('Google', () => {
 
   it('adds a switch next to "People also ask" that turns the page off', async () => {
     run('https://www.google.com/search?q=bike+repair', results);
-    const toggle = document.getElementById('aif-google-switch');
+    const toggle = document.getElementById('rs-google-switch');
     expect(toggle).not.toBeNull();
     expect(toggle!.previousElementSibling?.id).toBe('paa-h');
     expect(toggle!.dataset.on).toBe('true');
@@ -374,7 +374,7 @@ describe('Pinterest and TikTok', () => {
       'https://www.pinterest.com/pin/12345/',
       '<div id="closeup" data-test-id="closeup-visual-container"><img src="x.jpg"><div data-test-id="ai-generated-label">AI modified</div></div>',
     );
-    expect(document.getElementById('closeup')!.hasAttribute('data-aif-blur')).toBe(true);
+    expect(document.getElementById('closeup')!.hasAttribute('data-rs-blur')).toBe(true);
     expect(overlays()).toBe(1);
   });
 
@@ -387,8 +387,8 @@ describe('Pinterest and TikTok', () => {
        <article id="one-column-item-1"><div id="media-card-1"><video></video></div><span>Dog at the beach</span></article>`,
     );
     expect(hiddenIds()).toEqual(['grid-item-container-1']);
-    expect(document.querySelector('#media-card-0 [data-aif-ui="overlay"]')).not.toBeNull();
-    expect(document.querySelector('#media-card-1 [data-aif-ui="overlay"]')).toBeNull();
+    expect(document.querySelector('#media-card-0 [data-rs-ui="overlay"]')).not.toBeNull();
+    expect(document.querySelector('#media-card-1 [data-rs-ui="overlay"]')).toBeNull();
   });
 });
 
@@ -400,7 +400,7 @@ describe('work apps', () => {
        <div id=":1q" role="tabpanel"><table>
          <tr id="m1" role="row"><td>Try our new AI assistant today</td></tr>
          <tr id="m2" role="row"><td>50% off running shoes</td></tr></table></div>`,
-      { plan: 'pro', features: { workspace: true } },
+      { features: { workspace: true } },
     );
     expect(hiddenIds()).toEqual(['m1']);
     expect(worker.counts[0]).toMatchObject({ kind: 'email', platform: 'Gmail' });
@@ -412,7 +412,7 @@ describe('work apps', () => {
       `<div id="mi1" class="goog-menuitem"><span aria-label="Generate an image o">Generate an image</span></div>
        <div id="sep" class="goog-menuseparator"></div>
        <div id="mi2" class="goog-menuitem"><span aria-label="Image from Drive d">Drive</span></div>`,
-      { plan: 'pro', features: { workspace: true } },
+      { features: { workspace: true } },
     );
     expect(hiddenIds()).toEqual(['mi1', 'sep']);
   });

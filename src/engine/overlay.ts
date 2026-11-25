@@ -6,7 +6,7 @@ import { UI_ATTR, el } from './dom';
  * page styles cannot reach them and they cannot leak styles into the page.
  */
 
-const BRAND = 'AI Filter';
+const BRAND = 'Real Stuff';
 
 const SHEET = `
 :host { all: initial; }
@@ -42,9 +42,18 @@ button.x { padding: 2px 9px; border-radius: 8px; line-height: 1.4; }
 .bar button { background: transparent; color: inherit; border-color: currentColor; padding: 4px 12px; }
 `;
 
+/** Closed shadow roots keep page scripts out; this map lets our own code find them again. */
+const roots = new WeakMap<Element, ShadowRoot>();
+
+/** The shadow root of one of our bars or cards (or of the list item wrapped around a bar). */
+export function uiRootOf(element: Element): ShadowRoot | undefined {
+  return roots.get(element) ?? (element.firstElementChild ? roots.get(element.firstElementChild) : undefined);
+}
+
 function shadowHost(tag: string, style: string): { host: HTMLElement; root: ShadowRoot } {
   const host = el('div', { [UI_ATTR]: tag, style });
   const root = host.attachShadow({ mode: 'closed' });
+  roots.set(host, root);
   root.append(el('style', {}, [SHEET]));
   return { host, root };
 }
@@ -131,6 +140,27 @@ export function showPlaceholder(target: HTMLElement, label: string, onReveal?: (
   target.before(host);
   target.style.display = 'none';
   return restore;
+}
+
+/**
+ * Put a slim bar in front of an element that the hider has hidden, with a
+ * button that brings it back. Used where a wrong guess should be easy to undo.
+ * Returns the bar so the caller can remove it.
+ */
+export function showHiddenBar(target: Element, label: string, onReveal: () => void): HTMLElement {
+  const { host, root } = shadowHost('placeholder', 'display:block;');
+  // A list item can only be preceded by another list item.
+  const outer = target.tagName === 'LI' ? el('li', { [UI_ATTR]: 'placeholder', style: 'list-style:none;' }, [host]) : host;
+  const button = el('button', { type: 'button' }, ['Show']);
+  button.addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    outer.remove();
+    onReveal();
+  });
+  root.append(el('div', { class: 'bar', role: 'note' }, [el('span', {}, [label]), button]));
+  target.before(outer);
+  return outer;
 }
 
 export function removeAllUi(): void {

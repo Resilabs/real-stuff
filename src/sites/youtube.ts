@@ -1,4 +1,3 @@
-import { VoiceSampler } from '../classify/voice';
 import type { PageContext } from '../engine/context';
 import { queryAll, rawText } from '../engine/dom';
 import type { HideReason } from '../engine/hider';
@@ -145,6 +144,8 @@ export function youtubeModule(ctx: PageContext): void {
       }
     }
     for (const name of names) {
+      // The name list comes from music projects. Short single-word names collide with human creators.
+      if (name.length < 8 && !name.includes(' ')) continue;
       const listed = ctx.check('channel-name', name);
       if (listed) return 'channel';
       if (listed === undefined) pending = true;
@@ -233,6 +234,8 @@ export function youtubeModule(ctx: PageContext): void {
 
     // 1. YouTube's own disclosure
     for (const badge of queryAll(document, '.ytBadgeShapeText, .yt-badge-shape__text')) {
+      // Badges on recommended videos say nothing about the one being watched.
+      if (badge.closest(`${CARD_SELECTOR}, #secondary, #related`)) continue;
       if (AI_BADGES.has(rawText(badge).toUpperCase())) {
         warn(id, 'YouTube labels this video as AI content.');
         return;
@@ -272,29 +275,10 @@ export function youtubeModule(ctx: PageContext): void {
     }
   };
 
-  /* ------------------------------ voice sampling ----------------------------- */
-
-  const voice = new VoiceSampler(ctx, { every: 2, minPlaybackSec: 30 });
-  const scanVoice = () => {
-    if (!voice.enabled || !isWatch()) return;
-    const id = currentVideoId();
-    const video = document.querySelector<HTMLVideoElement>('#movie_player video, video.html5-main-video');
-    if (!id || !video || warned.has(id)) return;
-    voice.consider(
-      video,
-      id,
-      () => currentVideoId() === id,
-      () => warn(id, "This video's audio was flagged as AI-generated."),
-    );
-  };
-
   ctx.scanner.add(() => {
     scanSummaries();
     scanFeeds();
-    if (isWatch() || isShorts()) {
-      scanWatch();
-      scanVoice();
-    }
+    if (isWatch() || isShorts()) scanWatch();
   });
 
   // A new video replaces the old warning; scrolling Shorts counts as navigation.

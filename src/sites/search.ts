@@ -362,7 +362,7 @@ export function googleModule(ctx: PageContext): void {
 
 /* --------------------------- Google in-page switch -------------------------- */
 
-const SWITCH_ID = 'aif-google-switch';
+const SWITCH_ID = 'rs-google-switch';
 
 function pageKey(): string {
   return STORAGE_KEYS.pageOff(normalizeHost(location.hostname), location.pathname);

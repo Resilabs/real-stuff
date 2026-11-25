@@ -21,6 +21,8 @@ export class Scanner {
   private lastUrl = location.href;
   private running = false;
   private readonly onNav = () => this.checkUrl();
+  /** Called after every pass with how long it took, in milliseconds. */
+  onScan: ((ms: number) => void) | null = null;
 
   add(task: Task): void {
     this.tasks.push(task);
@@ -85,14 +87,16 @@ export class Scanner {
 
   runNow(): void {
     if (!this.running || !document.body) return;
+    const started = performance.now();
     for (const task of this.tasks) {
       try {
         task();
       } catch (error) {
         // One broken site module must not stop the others.
-        console.debug('[aif] scan task failed', error);
+        console.debug('[rs] scan task failed', error);
       }
     }
+    this.onScan?.(performance.now() - started);
   }
 
   private checkUrl(): void {
@@ -102,7 +106,7 @@ export class Scanner {
       try {
         handler();
       } catch (error) {
-        console.debug('[aif] navigation handler failed', error);
+        console.debug('[rs] navigation handler failed', error);
       }
     }
     this.request();

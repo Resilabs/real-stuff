@@ -2,7 +2,7 @@ import type { PageContext } from '../engine/context';
 import { deepQueryAll } from '../engine/dom';
 
 /**
- * Online PDF tools (paid tier in the reference product). Their AI assistants
+ * Online PDF tools (off until switched on). Their AI assistants
  * are hidden by cosmetic rules. Adobe Acrobat builds its interface from web
  * components, so the same selectors are also applied inside shadow roots,
  * which stylesheet rules cannot reach.

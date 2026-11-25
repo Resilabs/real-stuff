@@ -1,14 +1,15 @@
 /**
- * Feature catalogue. Every user-facing toggle is one FeatureKey.
- *
- * `tier` mirrors how the reference product splits free and paid behaviour.
- * Entitlement checks live in shared/gate.ts; this file only describes.
+ * Feature catalogue. Every user-facing switch is one FeatureKey.
+ * Everything that runs on the device is free for everyone; the groups only
+ * decide where a switch appears in settings and whether it starts on. The one
+ * exception is the "pro" group: checks that need a classifier service, which
+ * cost money to run for every post they look at (src/shared/pro.ts).
  */
 
-export type Tier = 'free' | 'pro';
+export type FeatureGroup = 'core' | 'more' | 'tools' | 'strict' | 'pro';
 
 export type FeatureKey =
-  // free
+  // core: on by default
   | 'search'
   | 'youtube'
   | 'x'
@@ -17,165 +18,164 @@ export type FeatureKey =
   | 'pinterest'
   | 'music'
   | 'otherSites'
-  // pro
-  | 'voiceDetection'
-  | 'textDetection'
-  | 'customLists'
+  // more sites: off by default
+  | 'linkedin'
   | 'workspace'
   | 'microsoft365'
   | 'pdfReaders'
   | 'news'
   | 'shopping'
+  // tools: off by default
+  | 'customLists'
   | 'schedule'
-  | 'darkMode'
-  // extra that goes beyond the reference product: only shown in builds that bundle a supplied rule list
-  | 'extendedRules';
+  // stricter matching: off by default
+  | 'strictImages'
+  | 'assistedArtists'
+  // pro: needs a licence key and the classifier service
+  | 'classifier';
 
 export interface FeatureInfo {
   key: FeatureKey;
-  tier: Tier;
-  /** Value used when the user has never touched the toggle. */
+  group: FeatureGroup;
+  /** Value used when the user has never touched the switch. */
   defaultOn: boolean;
   title: string;
   hint: string;
-  /** True when the feature is not part of the reference product. */
-  extra?: boolean;
 }
 
 export const FEATURES: readonly FeatureInfo[] = [
   {
     key: 'search',
-    tier: 'free',
+    group: 'core',
     defaultOn: true,
     title: 'AI answers on search engines',
-    hint: 'Hides AI Overviews, AI Mode and assistant answers on Google, Bing, DuckDuckGo, Brave, Ecosia and Yahoo, and filters known AI image hosts from image results.',
+    hint: 'Hides AI Overviews, AI Mode and assistant answers on Google, Bing, DuckDuckGo, Brave, Ecosia and Yahoo, and filters known AI image sites from image results.',
   },
   {
     key: 'youtube',
-    tier: 'free',
+    group: 'core',
     defaultOn: true,
     title: 'AI videos on YouTube and TikTok',
     hint: 'Hides AI-related videos and AI summaries, warns on videos labelled or tagged as AI, and applies the channel blocklist.',
   },
   {
     key: 'x',
-    tier: 'free',
+    group: 'core',
     defaultOn: true,
     title: 'AI posts and Grok on X',
     hint: 'Hides AI-related posts and the Grok buttons and panels.',
   },
   {
     key: 'meta',
-    tier: 'free',
+    group: 'core',
     defaultOn: true,
     title: 'AI posts on Instagram, Facebook and Threads',
     hint: 'Hides posts that carry an AI label, an AI hashtag, or AI-related text.',
   },
   {
     key: 'music',
-    tier: 'free',
+    group: 'core',
     defaultOn: true,
     title: 'AI artists on music services',
-    hint: 'Hides and skips listed AI artists on Spotify, YouTube Music, Apple Music and SoundCloud.',
+    hint: 'Hides and skips listed AI artists on Spotify, YouTube Music, Apple Music and SoundCloud. Most entries are suspected, not confirmed.',
   },
   {
     key: 'reddit',
-    tier: 'free',
+    group: 'core',
     defaultOn: true,
     title: 'AI answers and posts on Reddit',
     hint: 'Hides Reddit Answers and AI-related posts.',
   },
   {
     key: 'pinterest',
-    tier: 'free',
+    group: 'core',
     defaultOn: true,
     title: 'AI pins on Pinterest',
     hint: 'Hides pins labelled as AI modified and AI-related pins.',
   },
   {
     key: 'otherSites',
-    tier: 'free',
+    group: 'core',
     defaultOn: true,
     title: 'AI-related content on other websites',
-    hint: 'Scans lists and feeds on any other site and hides entries that mention AI.',
+    hint: 'Scans lists and feeds on any other site and tucks away entries that mention AI.',
   },
   {
-    key: 'voiceDetection',
-    tier: 'pro',
+    key: 'linkedin',
+    group: 'more',
     defaultOn: false,
-    title: 'AI-voiced videos',
-    hint: 'Samples audio from videos on YouTube, TikTok and Instagram and sends it to your configured detection service.',
-  },
-  {
-    key: 'textDetection',
-    tier: 'pro',
-    defaultOn: false,
-    title: 'AI-written posts on LinkedIn and Facebook',
-    hint: 'Sends long post text to your configured detection service and hides posts it flags. Also enables AI filtering on LinkedIn.',
-  },
-  {
-    key: 'customLists',
-    tier: 'pro',
-    defaultOn: false,
-    title: 'Custom keywords and YouTube channel lists',
-    hint: 'Your own keywords to hide everywhere, and YouTube channels to always hide or always show.',
+    title: 'AI-related posts on LinkedIn',
+    hint: 'Hides feed posts that mention AI.',
   },
   {
     key: 'workspace',
-    tier: 'pro',
+    group: 'more',
     defaultOn: false,
     title: 'AI in Gmail and Google Docs',
     hint: 'Hides Gemini entry points and AI-related promotional emails.',
   },
   {
     key: 'microsoft365',
-    tier: 'pro',
+    group: 'more',
     defaultOn: false,
     title: 'Copilot in Outlook and Microsoft 365',
     hint: 'Hides Copilot buttons and panes in Outlook, Word, Excel, PowerPoint, SharePoint and OneDrive.',
   },
   {
     key: 'pdfReaders',
-    tier: 'pro',
+    group: 'more',
     defaultOn: false,
     title: 'AI assistants in PDF tools',
     hint: 'Hides AI assistants and summaries in Adobe Acrobat, Foxit, Xodo, Nitro and iLovePDF.',
   },
   {
     key: 'news',
-    tier: 'pro',
+    group: 'more',
     defaultOn: false,
     title: 'AI-related stories on news sites',
     hint: 'Turns on the generic scanner for major news sites, which are skipped otherwise.',
   },
   {
     key: 'shopping',
-    tier: 'pro',
+    group: 'more',
     defaultOn: false,
     title: 'AI summaries on Amazon and eBay',
     hint: 'Hides AI review summaries, shopping assistants and generated highlights.',
   },
   {
+    key: 'customLists',
+    group: 'tools',
+    defaultOn: false,
+    title: 'Custom keywords and YouTube channel lists',
+    hint: 'Your own keywords to hide everywhere, and YouTube channels to always hide or always show.',
+  },
+  {
     key: 'schedule',
-    tier: 'pro',
+    group: 'tools',
     defaultOn: false,
-    title: 'Scheduled blocking',
-    hint: 'Only block during the days and hours you choose.',
+    title: 'Scheduled filtering',
+    hint: 'Only filter during the days and hours you choose.',
   },
   {
-    key: 'darkMode',
-    tier: 'pro',
+    key: 'strictImages',
+    group: 'strict',
     defaultOn: false,
-    title: 'Dark mode',
-    hint: 'Dark theme for the popup and settings.',
+    title: 'Strict image filtering',
+    hint: 'Also hides image results from large sites that mix AI and human work, such as Pinterest, Shutterstock, DeviantArt and ArtStation.',
   },
   {
-    key: 'extendedRules',
-    tier: 'free',
+    key: 'assistedArtists',
+    group: 'strict',
     defaultOn: false,
-    extra: true,
-    title: 'Extra rules on other sites',
-    hint: 'Applies the rule list that was added to this build on every site, not only on the sites covered above.',
+    title: 'AI-assisted artists',
+    hint: 'Also hides music artists who use AI for part of their work, not only fully AI projects.',
+  },
+  {
+    key: 'classifier',
+    group: 'pro',
+    defaultOn: false,
+    title: 'Classifier check for long posts',
+    hint: 'Asks the Real Stuff classifier about long posts that nothing else caught on X, Reddit and LinkedIn, and tucks away the ones it rates as AI-written behind a Show bar.',
   },
 ];
 
