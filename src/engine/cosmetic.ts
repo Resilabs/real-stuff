@@ -4,7 +4,7 @@ import { queryAll, rawText } from './dom';
 import { ensureStyle, removeStyle, type ContentKind, type Hider } from './hider';
 import type { Scanner } from './scanner';
 
-const STYLE_ID = 'aif-cosmetic-style';
+const STYLE_ID = 'rs-cosmetic-style';
 const COUNT_INTERVAL_MS = 1000;
 
 function selectorIsValid(selector: string): boolean {
@@ -71,18 +71,37 @@ export class CosmeticLayer {
     private readonly hider: Hider,
     private readonly scanner: Scanner,
     private readonly kind: ContentKind,
-    /** Source ids allowed on this page (see CompiledRule.src). */
-    private readonly allowedSources: ReadonlySet<number>,
   ) {}
 
-  /** Rules shipped with a site module can be added directly, without the background worker. */
+  /** Rules that do not come from the worker, such as the user's own. */
   addLocal(rules: CompiledRule[]): void {
     this.rules.push(...rules);
   }
 
-  async load(host: string, extended: boolean): Promise<void> {
-    const reply = await send({ t: 'cosmetic', host, extended });
-    if (reply) this.rules.push(...reply.rules.filter((r) => this.allowedSources.has(r.src)));
+  async load(host: string): Promise<void> {
+    const reply = await send({ t: 'cosmetic', host });
+    if (reply) this.rules.push(...reply.rules);
+  }
+
+  /** Every rule in force on this page with its current number of matches. */
+  report(): { selector: string; matches: number }[] {
+    return this.rules.map((rule) => {
+      let label = rule.s;
+      if (rule.t !== undefined) label += rule.tr ? `:has-text(/${rule.t}/${rule.tf ?? ''})` : `:has-text(${rule.t})`;
+      if (rule.u !== undefined) label += `:upward(${rule.u})`;
+      if (rule.a) label += `:${rule.a}(${rule.v ?? ''})`;
+      if (rule.src === 9) label += ' [my rule]';
+      if (!pathAllows(rule)) return { selector: label + ' [other path]', matches: 0 };
+      const matches = queryAll<Element>(document, rule.s).filter((node) => textMatches(rule, node)).length;
+      return { selector: label, matches };
+    });
+  }
+
+  /** Elements the stylesheet is hiding at this moment. */
+  cssMatchCount(): number {
+    let n = 0;
+    for (const selector of this.cssSelectors) n += queryAll<Element>(document, selector).length;
+    return n;
   }
 
   start(): void {

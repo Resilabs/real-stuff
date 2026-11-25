@@ -2,20 +2,18 @@
  * Builds data/generated/*.json from the upstream lists in data/sources.json
  * plus this project's own rule file.
  *
- *   npm run data                       import every enabled source (clones into .cache/upstream)
- *   npm run data -- --local <dir>      read existing clones from <dir>/<owner>_<repo>
- *   npm run data -- --with aislist     also import a source that is disabled by default
- *   npm run data -- --rules <file>     add a uBlock-format cosmetic list you supply (applies on covered sites)
- *   npm run data -- --rules-extra <file>   the same, for rules that should only apply with "extra rules" on
+ *   npm run data                         import every enabled source (clones into .cache/upstream)
+ *   npm run data -- --local <dir>        read existing clones from <dir>/<owner>_<repo>
+ *   npm run data -- --without aislist    leave an enabled source out (for example for a commercial build)
+ *   npm run data -- --with <id>          add a source that is disabled by default
  *
- * No third-party cosmetic list is fetched automatically. Whether to bundle one,
- * and which, is a decision for a person; see docs/OPEN_QUESTIONS.md.
- *
+ * Each list keeps its own licence. Lists with different terms go into separate
+ * files so that one can be dropped without touching the others.
  * Upstream files are treated as data only. Nothing from them is executed.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { addToIndex, emptyIndex, parseLine, type SkipReason } from '../src/shared/cosmetic-syntax';
 
@@ -43,6 +41,7 @@ function flag(name: string): string[] {
 }
 const localDir = flag('--local')[0];
 const withIds = new Set(flag('--with'));
+const withoutIds = new Set(flag('--without'));
 
 const sources: Source[] = JSON.parse(readFileSync(join(ROOT, 'data', 'sources.json'), 'utf8')).sources;
 
@@ -82,7 +81,7 @@ function writeJson(name: string, value: unknown): void {
   console.log(`  wrote data/generated/${name} (${(text.length / 1024).toFixed(0)} KB)`);
 }
 
-const active = sources.filter((s) => s.enabled || withIds.has(s.id));
+const active = sources.filter((s) => (s.enabled || withIds.has(s.id)) && !withoutIds.has(s.id));
 const byId = new Map(active.map((s) => [s.id, s]));
 const lock: { id: string; name: string; url: string; license: string; commercialUse: boolean; commit: string; counts: Record<string, number> }[] = [];
 
@@ -122,73 +121,106 @@ console.log('cosmetic rules');
 const own = importRules('own', readFileSync(join(ROOT, 'rules', 'core.rules'), 'utf8'), 0);
 console.log(`  own rules: ${own}`);
 
-// Optional rule lists supplied by hand. Source 1 applies on the covered sites, source 2 only as "extra rules".
-const suppliedRules: { file: string; rules: number; extra: boolean }[] = [];
-for (const [option, src] of [['--rules', 1], ['--rules-extra', 2]] as const) {
-  for (const file of flag(option)) {
-    const count = importRules(`${option} ${basename(file)}`, readFileSync(resolve(file), 'utf8'), src);
-    console.log(`  ${basename(file)}: ${count} rules`);
-    suppliedRules.push({ file: basename(file), rules: count, extra: src === 2 });
-  }
-}
 console.log('  skipped lines by reason:', JSON.stringify(skipped));
 writeJson('cosmetic.json', index);
 
 /* -------------------------------- image hosts ------------------------------- */
 
 console.log('image hosts');
-const imageDomains = new Set<string>();
-const imagePaths = new Set<string>();
-const imagePatterns = new Set<string>();
 
-function importUBlacklist(text: string): void {
+interface ImageList {
+  domains: Set<string>;
+  paths: Set<string>;
+  patterns: Set<string>;
+}
+const newImageList = (): ImageList => ({ domains: new Set(), paths: new Set(), patterns: new Set() });
+/** Sites that publish AI images. */
+const images = newImageList();
+/** Large sites that mix AI and human work. Only applied with the "strict images" switch. */
+const strictImages = newImageList();
+let rejectedPatterns = 0;
+
+/**
+ * Upstream patterns run against every image URL, so a pathological one could
+ * stall lookups. Keep only short patterns without nested quantifiers or
+ * backreferences.
+ */
+function safePattern(source: string): boolean {
+  if (source.length > 160) return false;
+  if (/\\[1-9]/.test(source)) return false;
+  if (/\([^()]*[+*][^()]*\)[+*{]/.test(source)) return false;
+  if (/(?:\.\*|\.\+)[^)]*(?:\.\*|\.\+)[^)]*(?:\.\*|\.\+)/.test(source)) return false;
+  return true;
+}
+
+function importUBlacklist(text: string, into: ImageList): void {
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
     if (!line || line.startsWith('#') || line.startsWith('@')) continue;
     const pattern = /^\/(.+)\/([a-z]*)$/.exec(line);
     if (pattern && pattern[1]) {
+      const insensitive = pattern[2]?.includes('i') ?? false;
       try {
-        new RegExp(pattern[1], pattern[2]?.includes('i') ? 'i' : '');
-        imagePatterns.add(pattern[2]?.includes('i') ? `${pattern[1]}\ti` : pattern[1]);
+        new RegExp(pattern[1], insensitive ? 'i' : '');
       } catch {
-        /* skip patterns JavaScript cannot compile */
+        rejectedPatterns++;
+        continue;
       }
+      if (!safePattern(pattern[1])) {
+        rejectedPatterns++;
+        continue;
+      }
+      into.patterns.add(insensitive ? `${pattern[1]}\ti` : pattern[1]);
       continue;
     }
     const match = /^\*:\/\/(?:\*\.)?([^/\s]+)(\/.*)$/.exec(line);
     if (!match || !match[1] || !match[2]) continue;
     const host = match[1].toLowerCase().replace(/^www\./, '');
     const path = match[2];
-    if (path === '/*' || path === '/') imageDomains.add(host);
-    else imagePaths.add(`${host}|${path.replace(/\*$/, '')}`);
+    if (path === '/*' || path === '/') into.domains.add(host);
+    else into.paths.add(`${host}|${path.replace(/\*$/, '')}`);
   }
 }
 
 const laylavish = byId.get('laylavish');
 if (laylavish) {
   const dir = repoDir(laylavish);
-  importUBlacklist(read(dir, 'list_uBlacklist.txt'));
-  importUBlacklist(read(dir, 'list_uBlacklist_nuclear.txt'));
-  record(laylavish, dir, { domains: imageDomains.size, paths: imagePaths.size, patterns: imagePatterns.size });
+  importUBlacklist(read(dir, 'list_uBlacklist.txt'), images);
+  importUBlacklist(read(dir, 'list_uBlacklist_nuclear.txt'), strictImages);
+  record(laylavish, dir, {
+    domains: images.domains.size,
+    paths: images.paths.size,
+    patterns: images.patterns.size,
+    strictEntries: strictImages.domains.size + strictImages.paths.size + strictImages.patterns.size,
+  });
+  if (rejectedPatterns) console.log(`  rejected ${rejectedPatterns} pattern(s) that failed the safety check`);
 }
-writeJson('image-hosts.json', {
-  domains: [...imageDomains].sort(),
-  paths: [...imagePaths].sort(),
-  patterns: [...imagePatterns].sort(),
+const flat = (list: ImageList) => ({
+  domains: [...list.domains].sort(),
+  paths: [...list.paths].sort(),
+  patterns: [...list.patterns].sort(),
 });
+writeJson('image-hosts.json', { ...flat(images), strict: flat(strictImages) });
 
 /* ------------------------------- music artists ------------------------------ */
 
 console.log('music artists');
-const spotifyIds = new Set<string>();
-const appleIds = new Set<string>();
-const ytChannelIds = new Set<string>();
-const artistNames = new Set<string>();
+interface ArtistSets {
+  spotify: Set<string>;
+  apple: Set<string>;
+  youtube: Set<string>;
+  names: Set<string>;
+}
+const newArtistSets = (): ArtistSets => ({ spotify: new Set(), apple: new Set(), youtube: new Set(), names: new Set() });
+/** Projects listed as AI-made (confirmed, fully AI, or suspected). */
+const artists = newArtistSets();
+/** Artists the source marks as using AI for part of their work. Only applied with the "AI-assisted artists" switch. */
+const assisted = newArtistSets();
 
-function addName(name: unknown): void {
+function addName(into: ArtistSets, name: unknown): void {
   if (typeof name !== 'string') return;
   const n = name.trim().toLowerCase();
-  if (n.length >= 2) artistNames.add(n);
+  if (n.length >= 2) into.names.add(n);
 }
 
 /** Minimal CSV reader: handles quoted fields with doubled quotes. */
@@ -229,8 +261,8 @@ if (cennoxx) {
   let n = 0;
   for (const [name, id] of parseCsv(read(dir, 'SpotifyAiArtists.csv')).slice(1)) {
     if (!id || !/^[A-Za-z0-9]{22}$/.test(id)) continue;
-    spotifyIds.add(id);
-    addName(name);
+    artists.spotify.add(id);
+    addName(artists, name);
     n++;
   }
   record(cennoxx, dir, { artists: n });
@@ -239,17 +271,28 @@ if (cennoxx) {
 const soul = byId.get('souloverai');
 if (soul) {
   const dir = repoDir(soul);
-  const artists = JSON.parse(read(dir, 'dist/artists.json')) as Record<string, unknown>[];
+  const entries = JSON.parse(read(dir, 'dist/artists.json')) as Record<string, unknown>[];
   let n = 0;
-  for (const artist of artists) {
+  let partial = 0;
+  for (const artist of entries) {
     if (artist.removed === true) continue;
-    if (typeof artist.spotify === 'string' && /^[A-Za-z0-9]{22}$/.test(artist.spotify)) spotifyIds.add(artist.spotify);
-    if (typeof artist.apple === 'string' && /^\d+$/.test(artist.apple)) appleIds.add(artist.apple);
-    if (typeof artist.youtube === 'string' && /^UC[\w-]{22}$/.test(artist.youtube)) ytChannelIds.add(artist.youtube);
-    addName(artist.name);
+    // "partial" means AI is used for part of the work; everything else is listed as an AI project.
+    const into = artist.disclosure === 'partial' ? assisted : artists;
+    if (into === assisted) partial++;
+    if (typeof artist.spotify === 'string' && /^[A-Za-z0-9]{22}$/.test(artist.spotify)) into.spotify.add(artist.spotify);
+    if (typeof artist.apple === 'string' && /^\d+$/.test(artist.apple)) into.apple.add(artist.apple);
+    if (typeof artist.youtube === 'string' && /^UC[\w-]{22}$/.test(artist.youtube)) into.youtube.add(artist.youtube);
+    addName(into, artist.name);
     n++;
   }
-  record(soul, dir, { artists: n });
+  record(soul, dir, { artists: n, partial });
+}
+// The source that records how an artist uses AI is the more specific one. An
+// artist it marks as "partial" comes out of the default lists even when a flat
+// list elsewhere includes them (the Spotify list repeats all of them), and is
+// applied only with the "AI-assisted artists" switch.
+for (const key of ['spotify', 'apple', 'youtube', 'names'] as const) {
+  for (const value of assisted[key]) artists[key].delete(value);
 }
 
 /* ------------------------------ YouTube channels ----------------------------- */
@@ -266,43 +309,38 @@ if (aislist) {
     if (/^[^\s/]{1,60}$/.test(handle)) ytHandles.add(handle);
   }
   record(aislist, dir, { handles: ytHandles.size });
-  console.log(`  NOTE: ${aislist.name} is ${aislist.license}. Do not ship it in a commercial build without permission.`);
+  console.log(`  NOTE: ${aislist.name} is ${aislist.license}: non-commercial use only. Build with --without aislist otherwise.`);
 }
 
+const joined = (set: Set<string>) => [...set].sort().join('\n');
 writeJson('lists.json', {
-  ytHandles: [...ytHandles].sort().join('\n'),
-  ytChannelIds: [...ytChannelIds].sort().join('\n'),
-  spotifyArtists: [...spotifyIds].sort().join('\n'),
-  appleArtists: [...appleIds].sort().join('\n'),
-  artistNames: [...artistNames].sort().join('\n'),
+  ytChannelIds: joined(artists.youtube),
+  spotifyArtists: joined(artists.spotify),
+  appleArtists: joined(artists.apple),
+  artistNames: joined(artists.names),
+  assisted: {
+    ytChannelIds: joined(assisted.youtube),
+    spotifyArtists: joined(assisted.spotify),
+    appleArtists: joined(assisted.apple),
+    artistNames: joined(assisted.names),
+  },
 });
-
-for (const supplied of suppliedRules) {
-  lock.push({
-    id: `rules:${supplied.file}`,
-    name: `${supplied.file} (${supplied.extra ? 'extra ' : ''}rule list supplied at build time)`,
-    url: '',
-    license: 'see the list itself',
-    commercialUse: false,
-    commit: '',
-    counts: { rules: supplied.rules },
-  });
-}
+// Always written, so the build does not depend on whether the source was included.
+writeJson('yt-handles.json', { license: aislist ? aislist.license : '', ytHandles: joined(ytHandles) });
 
 writeJson('sources.lock.json', {
   generatedAt: new Date().toISOString().slice(0, 10),
   sources: lock,
   totals: {
     cosmeticRules: index.rules.length,
-    cosmeticHosts: Object.keys(index.exact).length + Object.keys(index.entity).length,
     ytHandles: ytHandles.size,
-    ytChannelIds: ytChannelIds.size,
-    spotifyArtists: spotifyIds.size,
-    appleArtists: appleIds.size,
-    artistNames: artistNames.size,
-    imageDomains: imageDomains.size,
-    imagePaths: imagePaths.size,
-    imagePatterns: imagePatterns.size,
+    ytChannelIds: artists.youtube.size,
+    spotifyArtists: artists.spotify.size,
+    appleArtists: artists.apple.size,
+    artistNames: artists.names.size,
+    assistedArtists: assisted.spotify.size,
+    imageEntries: images.domains.size + images.paths.size + images.patterns.size,
+    strictImageEntries: strictImages.domains.size + strictImages.paths.size + strictImages.patterns.size,
   },
 });
 console.log('done');

@@ -4,7 +4,7 @@
  * and a helper that builds a PageContext for a host.
  */
 import { vi } from 'vitest';
-import { PageContext } from '../../src/engine/context';
+import { PageContext, type ContextOptions } from '../../src/engine/context';
 import { classifyHost } from '../../src/shared/hosts';
 import type { Request } from '../../src/shared/messages';
 import { DEFAULT_LISTS, DEFAULT_SETTINGS, type Settings, type UserLists } from '../../src/shared/settings';
@@ -12,13 +12,16 @@ import { DEFAULT_LISTS, DEFAULT_SETTINGS, type Settings, type UserLists } from '
 export interface FakeWorker {
   /** Values that list lookups should report as listed, as "kind:value". */
   listed: Set<string>;
+  /** Values that are listed only on the stricter lists (answered for "wide" lookups). */
+  wideListed: Set<string>;
   counts: { n: number; kind: string; platform: string }[];
-  classify: { prediction: string; confidence: number } | null;
   requests: Request[];
+  /** Stand-in for the Pro classifier: a score for a text, or null for no verdict. */
+  classifier: ((text: string) => number | null) | null;
 }
 
 export function installChrome(): FakeWorker {
-  const worker: FakeWorker = { listed: new Set(), counts: [], classify: null, requests: [] };
+  const worker: FakeWorker = { listed: new Set(), wideListed: new Set(), counts: [], requests: [], classifier: null };
   const store: Record<string, unknown> = {};
   const area = {
     get: vi.fn(async (keys?: string | string[] | null) => {
@@ -41,21 +44,26 @@ export function installChrome(): FakeWorker {
         worker.requests.push(request);
         switch (request.t) {
           case 'lookup':
-            return { hits: request.values.map((value) => worker.listed.has(`${request.kind}:${value}`)) };
+            return {
+              hits: request.values.map((value) => {
+                const key = `${request.kind}:${value}`;
+                return worker.listed.has(key) || (request.wide && worker.wideListed.has(key));
+              }),
+            };
           case 'count':
             worker.counts.push({ n: request.n, kind: request.kind, platform: request.platform });
             return { ok: true };
           case 'cosmetic':
             return { rules: [] };
-          case 'classify-text':
-          case 'classify-audio':
-            return worker.classify ? { ok: true, ...worker.classify } : { ok: false, error: 'not configured' };
+          case 'classify':
+            return { scores: request.texts.map((text) => (worker.classifier ? worker.classifier(text) : null)) };
           default:
             return { ok: true };
         }
       }),
       onMessage: { addListener: vi.fn() },
       getURL: (path: string) => `chrome-extension://test/${path}`,
+      getManifest: () => ({ version: '0.0.0-test' }),
     },
     storage: { local: area, sync: area, session: area, onChanged: { addListener: vi.fn() } },
   };
@@ -71,8 +79,17 @@ export function makeContext(
   host: string,
   settings: Partial<Settings> = {},
   lists: Partial<UserLists> = {},
+  options: ContextOptions = {},
 ): PageContext {
-  return new PageContext(classifyHost(host), { ...DEFAULT_SETTINGS, ...settings }, { ...DEFAULT_LISTS, ...lists }, host);
+  // Tests default to strict keyword matching so that each term is exercised;
+  // the balanced mode has its own tests.
+  return new PageContext(
+    classifyHost(host),
+    { ...DEFAULT_SETTINGS, keywordMode: 'strict', ...settings },
+    { ...DEFAULT_LISTS, ...lists },
+    host,
+    options,
+  );
 }
 
 /** Let pending lookups, debounced scans and promise chains finish. */
@@ -80,7 +97,7 @@ export function settle(ms = 220): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export const HIDDEN = 'data-aif-hidden';
+export const HIDDEN = 'data-rs-hidden';
 
 export function hiddenIds(): string[] {
   return [...document.querySelectorAll(`[${HIDDEN}]`)].map((node) => node.id).sort();

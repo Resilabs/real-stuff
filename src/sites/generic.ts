@@ -1,13 +1,15 @@
 import type { PageContext } from '../engine/context';
 import { fingerprint, isOurUi, queryAll } from '../engine/dom';
 import type { HideReason } from '../engine/hider';
+import { showHiddenBar } from '../engine/overlay';
 
 /**
  * Fallback for every site without a dedicated module.
  *
  * It looks for repeated, list-like blocks (feed entries, cards, table rows),
- * and hides the ones whose text mentions AI. Single large blocks are left
- * alone so an article you opened on purpose is never blanked out.
+ * and hides the ones whose text mentions AI, leaving a bar with a Show button
+ * in their place. Single large blocks are left alone so an article you opened
+ * on purpose is never blanked out.
  */
 
 const TOKENS = ['post', 'article', 'story', 'entry', 'item', 'thread', 'topic'];
@@ -161,8 +163,13 @@ function companions(element: Element): Element[] {
 /** The scan reads layout, so it runs less often than the shared scanner fires. */
 const MIN_INTERVAL_MS = 750;
 
+/** Elements that cannot take a bar in front of them without breaking the page's markup. */
+const NO_BAR = new Set(['TR', 'TD', 'TH', 'TBODY', 'THEAD', 'OPTION', 'DT', 'DD']);
+
 export function genericModule(ctx: PageContext): void {
   const judged = new WeakMap<Element, string>();
+  /** Entries the reader chose to see again. They stay visible. */
+  const revealed = new WeakSet<Element>();
   let lastRun = 0;
   let retry: ReturnType<typeof setTimeout> | null = null;
   ctx.onCleanup(() => {
@@ -198,7 +205,7 @@ export function genericModule(ctx: PageContext): void {
 
     for (const element of candidates) {
       if (!listLike.has(element)) continue;
-      if (ctx.hider.isHidden(element)) continue;
+      if (ctx.hider.isHidden(element) || revealed.has(element)) continue;
       // Cheap change check first; the visible-text walk below forces layout.
       const print = fingerprint(element.textContent ?? '');
       if (judged.get(element) === print) continue;
@@ -212,8 +219,19 @@ export function genericModule(ctx: PageContext): void {
 
       const target = wrapperOf(element);
       if (target.getBoundingClientRect().height > viewport * MAX_ITEM_HEIGHT) continue;
-      ctx.hider.hide(target, verdict, 'item');
-      for (const extra of companions(target)) ctx.hider.hide(extra, verdict, 'item');
+      if (revealed.has(target)) continue;
+      const extras = companions(target);
+      if (!ctx.hider.hide(target, verdict, 'item')) continue;
+      for (const extra of extras) ctx.hider.hide(extra, verdict, 'item');
+      // A keyword match is a guess about the topic, so leave a way to undo it.
+      if (ctx.settings.placeholders && !NO_BAR.has(target.tagName)) {
+        showHiddenBar(target, 'Hidden: mentions AI.', () => {
+          revealed.add(target);
+          revealed.add(element);
+          ctx.hider.reveal(target);
+          for (const extra of extras) ctx.hider.reveal(extra);
+        });
+      }
     }
   });
 }

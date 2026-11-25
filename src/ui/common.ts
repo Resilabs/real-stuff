@@ -6,10 +6,6 @@ export { send } from '../engine/bus';
 
 export const fmt = new Intl.NumberFormat();
 
-export function applyTheme(settings: Settings): void {
-  document.documentElement.dataset.theme = hasFeature(settings, 'darkMode') ? 'dark' : 'light';
-}
-
 export function setSwitch(button: HTMLButtonElement, on: boolean, disabled = false): void {
   button.setAttribute('aria-checked', String(on));
   button.disabled = disabled;

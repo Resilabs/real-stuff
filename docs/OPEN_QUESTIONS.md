@@ -1,217 +1,190 @@
-# Open questions
+# Decisions and open questions
 
-Everything that could not be settled while building the first draft, kept in
-one place for the brainstorm. Each item says what is known, what was done for
-now, and the options as I see them. Items are grouped by how much they block.
+What has been decided, what was built as a result, and what is still open.
+The reasoning behind each proposal is in the shared document "Real Stuff:
+proposed answers to the open questions". Item numbers in brackets refer to
+the numbering used there and in the first draft of this file.
 
-## A. Decisions that are yours to make
+## Decided
 
-### 1. The GitHub repository
-
-The session that built this draft could push only to repositories that already
-exist; creating one returned `403` from the GitHub API. If you are reading
-this on GitHub, that has been sorted out. The repository should stay private
-until items 3 to 5 are decided.
-
-### 2. Name and branding
-
-"AI Filter", the `aif` prefix in the code and the icon (a struck-through
-sparkle) are placeholders. The name appears in `static/_locales/en/messages.json`,
-`static/manifest.json` (`short_name`), the two HTML pages and
-`src/engine/overlay.ts` (`BRAND`). The icon is drawn by `scripts/make-icons.ts`.
-
-### 3. Licence for this repository
-
-None chosen, so the default applies: all rights reserved, repository private.
-The bundled lists keep their own licences whatever is chosen here
-(THIRD_PARTY_NOTICES.md). One of them (CC BY 4.0) requires the attribution
-that is already in place.
-
-### 4. This is a functional clone, written after reading the original's code
-
-The reference extension ships unminified, and this project was written after a
-full read of it. No code, interface text, icons or bundled lists were copied;
-the engine, the term tables, the exclusion list and the user interface were
-written fresh. But it is not a clean-room build: the selectors that locate AI
-features on each site, the thresholds and the sampling rules were learned from
-the reference so that behaviour matches. Before publishing or charging for it:
-
-- have someone qualified look at copyright and unfair-competition exposure, and
-- read the Chrome Web Store rules on copycat and repetitive listings.
-
-Options: keep it private for personal use; publish under a clearly different
-identity and feature emphasis; or treat this draft as a specification and
-re-derive the site selectors from the live sites (SMOKE_TEST.md would be the
-starting point).
-
-### 5. A community rule list whose maintainers ask AI agents to stay away
-
-The plan was to bundle "Stevo's AI Blocklist"
-(https://github.com/Stevoisiak/Stevos-AI-Blocklist, MIT), a uBlock-format list
-of about 2,300 cosmetic rules for AI features on some 860 sites. It had been
-imported and was working when I found a `NO_AGENTS.md` file in that repository
-in which the maintainers explicitly ask AI agents not to read, analyze or
-reuse its contents.
-
-What was done: the list and everything compiled from it were removed from the
-build, the working copy was deleted, the importer no longer references that
-repository, and none of its selectors are used in `rules/core.rules` or in the
-site modules. Google coverage, which had leaned on it, was rebuilt from the
-reference's own markers and label matching.
-
-What it costs: nothing on the sites the reference covers. The optional
-"extra rules on other sites" switch has no data now and is hidden in Settings.
-
-Options: (a) leave it out, as now; (b) you add a rule list yourself with
-`npm run data -- --rules <file>`, which the MIT licence allows, knowing how
-its maintainers feel about AI-built software; (c) ask the maintainers. The
-same question applies in spirit to the other community lists: they are made
-by people who dislike generative AI, and this extension was written with an
-AI coding agent. Their licences permit the use; whether to say so openly in
-the listing is a judgment call.
-
-### 6. YouTube channel blocklist
-
-The reference ships 37,467 channel handles. Their origin, by overlap:
-
-| Open list | Licence | Share of the reference's handles |
+| Decision | Outcome | Where it shows |
 | --- | --- | --- |
-| AiSList | CC BY-NC 4.0 (non-commercial) | 82% |
-| echosintherain/aiblockyoutube | none stated | 23% |
-| Both together | | 90% |
+| Name (2) | Real Stuff | Manifest, popup, settings, cards, package, docs. Internal prefix `rs`. The icon is still the first-draft drawing. |
+| Price (7) | Everything that runs on the device is free, with no plan check anywhere. One paid add-on, Pro: detection by a classifier (a trained model, a language model, or a mix). | `src/shared/features.ts`, `src/shared/pro.ts`, README |
+| Licence (3) | GPL-3.0-or-later for the code. Lists keep their own licences. | `LICENSE`, `THIRD_PARTY_NOTICES.md` |
+| YouTube channel list (6) | Bundle AiSList, credited, in its own file. See open question 3: a paid plan changes the footing of this decision. | `data/generated/yt-handles.json` |
+| Keyword filter (12) | Balanced by default, Strict available. Allow-phrases. Stand down on pages whose own title is about AI. Show bars on other websites. | Settings, "How strict" |
+| Rule list whose maintainers ask AI agents to stay away (5) | Left out for good. A "My rules" box takes any rules a person chooses to paste. | Settings, "My rules" |
+| Exclusions (10) | No attempt to copy another list. Private-network hosts are excluded, and the per-site switches are an editable "Never filter here" list. | `src/shared/hosts.ts`, Settings |
+| "Time saved" (17) | Dropped. Statistics show counts only. | Settings, "Statistics" |
+| Music list labels (20) | Artists the source marks as using AI for part of their work (180) are hidden only with the "AI-assisted artists" switch, even where another list includes them. | `scripts/import-data.ts` |
+| Mixed image sites | The image list's stricter file (about 50 large sites that carry AI images among others) applies only with "Strict image filtering". | `scripts/import-data.ts` |
+| Dark mode (22) | Follows the system setting. | `static/ui.css` |
+| List updates (19) | A weekly job rebuilds the lists and opens a pull request when one changed. Nothing is fetched at run time. | `.github/workflows/update-lists.yml` |
+| Diagnostics (9, 21) | "Copy page report" in the popup: every rule that applies with its match count, what each module hid and why, scan counts and timings, classifier counts. | `src/content/boot.ts` |
 
-About 10% have no source I could find. The default build therefore ships
-**no** handle list, which is the largest functional gap in the draft:
-YouTube filtering works by keyword, channel name, platform label, hashtag and
-comments, but not by channel handle. `npm run data -- --with aislist` adds
-AiSList for a personal or non-commercial build.
+Also fixed after a re-read of the first draft: pages no longer re-read their
+state whenever statistics are saved; the badge shows the current page's count
+after in-app navigation (except Gmail and Maps); the YouTube "AI" badge check
+ignores badges on other videos' cards; upstream regular expressions are
+checked at import time; the boot sequence has a page-level test; tests run on
+every push.
 
-Options: keep it empty; ship AiSList in a free, non-commercial edition; ask
-its maintainer for a commercial licence; start an own list (the "Block
-channel" button already collects one per user).
+## Open: Real Stuff Pro
 
-### 7. Pro without a payment system
+Pro is built as far as the extension goes: licence key, plan check, the
+classifier client with limits and a cache, the check on long posts with Show
+bars, a written service contract, a development server and an evaluation
+script (docs/CLASSIFIER_API.md). What is open is everything behind the
+contract.
 
-The reference sells Pro through Stripe behind a Cloudflare Worker and stores a
-plain `isPro` flag on the client. Here the plan is a switch in Settings.
-Options: make everything free; add licence keys checked by a small service;
-use a store payment provider. Client-side flags can always be flipped by the
-user, in the reference as well.
+### 1. Which engine
 
-### 8. The two remote classifiers
+The contract takes any engine. The candidates:
 
-The reference uploads a 7 second audio clip (voice) or up to 600 characters of
-post text to its own servers and acts on the verdict. The models behind those
-endpoints are not public. This build has the clients, the sampling rules, the
-thresholds and the limits (CLASSIFIER_API.md) but no service, and it does not
-talk to the reference's servers.
+- A trained AI-text detector, bought as an API. No model to maintain; priced
+  per word, which adds up quickly on feeds (question 4).
+- A language model asked for a probability. `ENGINE=llm` in the development
+  server does this today, so it can be tried at once. Cheap per post with a
+  small model; how well a general model tells AI text from a person's writing
+  has to be measured, not assumed.
+- A model of our own, trained on labelled posts. No cost per call beyond
+  hosting, and it could even run in the browser; needs data, training and
+  upkeep as generators change.
+- A mix: a cheap first pass, with the expensive engine only for uncertain
+  posts.
 
-Options: run open models behind the documented API (accuracy would have to be
-measured first; AI-text detectors in particular have a documented record of
-false positives); use a commercial detection API; or drop both features.
-Whatever is chosen, uploads of what a person watches and reads must be
-disclosed in the privacy policy and the store listing.
+Whatever is picked gets measured first with `npm run eval` on a few hundred
+recent, real posts (half written by people, half AI). Suggested bar: fewer
+than 1 human post in 100 wrongly hidden at the cut-off the extension uses.
+Needed from you: the choice, or a go-ahead to compare two or three and report.
 
-## B. Parity gaps
+### 2. Who runs the service, and how people pay
 
-### 9. Nothing has been verified on the live sites
+A real service needs accounts, payment, key issuing and revoking, quotas per
+plan, rate limiting and a place to run. The licence key design assumes the
+service itself knows who has paid, because it is the service that carries the
+engine bill; a check inside the extension alone could be removed by anyone,
+the more so with the code open. Open: hosting, payment provider, price, and
+the address that goes into `BUILT_IN_SERVICE` (`src/shared/pro.ts`).
 
-The sandbox this was built in cannot reach the sites, so every site module was
-tested against fixture pages only (191 unit and DOM tests, 31 checks in real
-Chrome). Selectors come from the reference as of version 1.2.0 and may already
-be stale. SMOKE_TEST.md is the checklist for a live pass. Most fragile:
-Google (obfuscated class and `jsname` values), Facebook post detection, the
-Gmail category panel ids (`:1q`, `:1r`), Instagram labels in other languages,
-and the Spotify and YouTube Music player markup used for skipping.
+### 3. A paid plan and the non-commercial channel list
 
-### 10. The exclusion list is a different list
+AiSList, the bundled YouTube channel list, is licensed CC BY-NC 4.0:
+non-commercial use only. It was bundled on the footing that the extension was
+free. With a Pro plan sold in the same product that footing is gone, even
+though the list itself is used only by the free part. Options: ask the
+maintainer for permission (reachable through the project's Discord); ship
+public builds without it (`npm run data -- --without aislist`, which leaves
+YouTube filtering to keywords, labels, hashtags and channel names); or offer
+the list as a separate, free download. Until this is settled the repository
+stays private. This is a licence question, so treat this note as a starting
+position and not as legal advice.
 
-Filtering stands down on AI products, developer and work tools, streaming
-services, travel booking and government sites. The reference lists about 590
-domains across its site lists; the list here was compiled independently (417
-domains) and covers roughly half of those. So the generic scanner will run on
-some sites where the reference stays quiet, and the reverse.
+### 4. Cost per user
 
-Options: grow the list; add a user-editable exclusion list (today there is
-only the per-site switch in the popup); or turn the generic scanner into an
-opt-in per site.
+Cost is posts sent times the engine's price. The extension caps a browser at
+200 new posts a day and 20 per page, sends at most 1,200 characters per post,
+and never sends the same text twice. The service adds a shared cache, so a
+post seen by many people is scored once. With an engine priced per word the
+cap would still cost dollars a day for a heavy user; with a small language
+model or a model of our own, far less. The caps, the price of the plan and
+the engine have to be set together.
 
-### 11. YouTube music channel ids
+### 5. Which sites, and whose words
 
-The reference has 473 channel ids from a source I could not identify; only
-2.5% appear in the open list used here (1,277 ids from Soul Over AI).
+Posts are sent from the feeds of X, Reddit and LinkedIn only. Facebook and
+Instagram are left out on purpose: much of what appears in those feeds was
+shared with friends only, and sending it to a service is a different matter
+from sending public posts. Threads, YouTube comments and other websites are
+candidates. A store listing and a privacy policy have to describe exactly
+what is sent before Pro can ship.
 
-### 12. The keyword filter is a blunt instrument
+### 6. Numbers that are placeholders
 
-It hides anything that mentions an AI term, which is the reference's behaviour
-and also its main weakness: news about AI, a job post that asks for "AI
-skills", Claude Monet, a Gemini horoscope, the Bard of Avon and a llama all
-qualify. Channel and artist names are matched exactly against the music
-lists, so a human artist who shares a name with a listed AI project is hidden
-too. Options: an allow-list of phrases, requiring two signals on generic
-sites, or showing a placeholder instead of removing.
+The cut-off (0.9), the length limits (400 to 1,200 characters), the caps and
+the 30-day cache are starting values of our own. Posts that are already on
+screen when the page loads are not checked, so that nothing vanishes while it
+is being read; that leaves the first screenful unchecked. All of it is to be
+tuned with the chosen engine.
 
-### 13. Google details
+### 7. Other kinds of content
 
-- Label matching is stricter than the reference (see PARITY.md).
-- The "still generating" state is recognised only inside a container Google
-  marks as an overview; the reference matches loading words anywhere.
-- Label strings for languages other than English are a best effort.
+Only text is checked. The contract reserves `image` and `audio`. The first
+draft (commit `e54ebf6`) had a sampler that recorded a few seconds of a
+video's sound for an AI-voice check; it was removed with the old plan model
+and can be rebuilt on the new contract if voice detection is wanted.
 
-### 14. Own signal lists
+## Open: everything else
 
-Hashtags (56 here, 33 in the reference) and comment phrases (14 and 12) were
-written fresh and are not identical sets.
+### 8. Nothing has been verified on the live sites (9)
 
-### 15. Parts of the reference that were left out
+Every site module is tested against fixture pages only. Selectors may already
+be stale. docs/SMOKE_TEST.md is the checklist: about an hour with the built
+extension, pasting the page reports back. Most fragile: Google (obfuscated
+class and `jsname` values), Facebook post detection, the Gmail category panel
+ids, Instagram labels in other languages, the Spotify and YouTube Music
+player markup used for skipping, and the Reddit post body used by the Pro
+check.
 
-Referral rewards, milestone upsell prompts, the what's-new page, the uninstall
-survey, the share page, exemptions for the reference's own brand and promo
-accounts, and 14 of its 15 interface languages. Say which of these you want.
+### 9. Before the repository goes public (4)
 
-### 16. Small behaviours that were simplified
+This project was written after a full read of an existing extension. No code,
+interface text, icons or bundled lists were copied, but the selectors for AI
+features on each site were learned from it. Done so far: its tuning numbers
+are gone (the detectors and the time estimate were removed, and Pro uses its
+own values), and the docs no longer name it. Still to do: re-derive each
+selector on the live sites and note the date and page beside it (part of 8);
+read that extension's terms of use (opening its website needed an approval
+that did not come through); decide whether to take legal advice, which
+matters more now that there is a paid plan.
 
-Listed per site in PARITY.md: separator clean-up in Microsoft 365 and the PDF
-tools, the Drive viewer iframe observers, image grid shell pruning, name
-matching on music services, the Spotify track-id cross-check, and which
-switch governs Google Maps.
+### 10. How the README describes authorship (5)
 
-### 17. "Time saved"
+The proposal to add a line saying an AI assistant wrote the code was marked
+"Change". Nothing was added. Needed from you: the wording you want, or
+confirmation that the README should say nothing.
 
-Statistics credit 10 minutes per hidden item, as the reference does. Hiding a
-search answer or a tweet does not save ten minutes. Options: drop the figure,
-or use per-type estimates.
+### 11. Firefox (18)
 
-## C. Product and engineering questions
+Not built. Firefox needs both `scripts` and `service_worker` under
+`background`, a Gecko id, and a run of the test suite there.
 
-### 18. Other browsers
+### 12. Translations and accessibility (15, 22)
 
-The manifest targets Chrome and Edge (Manifest V3, service worker). Firefox
-needs `browser_specific_settings` and a background script entry; Safari needs
-the Xcode wrapper. The code sticks to WebExtension APIs that Firefox also
-offers and has fallbacks where it does not (`mozCaptureStream`,
-`location.ancestorOrigins`), but it has not been run there.
+All strings are in English and live in the TypeScript files. Moving them into
+`_locales`, adding languages, a screen reader pass and a contrast check are
+one piece of work, not started. A what's-new note in settings is also not built.
 
-### 19. List updates
+### 13. Signal lists in code (14)
 
-Lists are compiled into the build, as in the reference. A scheduled job could
-rebuild and publish updates; fetching lists at run time would need a privacy
-and store-policy review.
+The term, hashtag and comment-phrase lists are still in TypeScript. Moving
+them into data files would let them be reviewed without touching logic.
 
-### 20. Upstream health
+### 14. Upstream lists (11, 20)
 
-Soul Over AI is marked deprecated in favour of a successor project and
-includes artists that are only partly AI-assisted. The image host list
-includes large stock sites that carry AI images among others (results from
-them are hidden entirely, as in the reference).
+- Soul Over AI is marked deprecated in favour of a successor project. Its
+  licence and format have not been checked (opening that repository needed an
+  approval that did not come through).
+- Most music entries are suspected, not confirmed, and names are matched
+  exactly, so a human artist who shares a name with a listed project is
+  hidden too. On YouTube, short single-word channel names are no longer
+  matched against the music list.
+- The YouTube music channel list (1,104 ids, plus 173 behind the AI-assisted
+  switch) is smaller than it could be.
 
-### 21. Performance on heavy pages
+### 15. Google details and simplified behaviours (13, 16)
 
-Not profiled on live sites. The Google label scan walks every `span` on each
-scan (debounced to at most one pass per 120 ms), which follows the reference.
+To settle in the live pass: label strings in other interface languages, the
+"still generating" state, stray separators left next to removed buttons in
+Microsoft 365 and the PDF tools, and the Drive viewer frames.
 
-### 22. Accessibility and translations of the new interface
+### 16. Smaller things
 
-The popup and settings use native controls, `role="switch"` and visible focus
-rings, but have not been through a screen reader pass. All strings are in
-English and live in the TypeScript files, not in `_locales`.
+- Switching filtering off and on again counts the same items twice in
+  statistics.
+- The page report gives scan time per page, not per module.
+- Refreshing lists at run time from our own releases would be a sound second
+  step for plain lists of ids and hosts; rule lists with scripted operators
+  should stay bundled.
+- Safari needs the Xcode wrapper and has not been looked at.

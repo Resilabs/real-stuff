@@ -11,8 +11,8 @@ import { showOverlay, type OverlayHandle } from '../engine/overlay';
 const PIN = '[data-test-id="pin"]';
 const CLOSEUP = '[data-test-id="closeup-visual-container"]';
 const PLATFORM_LABEL = '[data-test-id="ai-generated-label"]';
-const BLUR_ATTR = 'data-aif-blur';
-const BLUR_STYLE_ID = 'aif-pinterest-blur';
+const BLUR_ATTR = 'data-rs-blur';
+const BLUR_STYLE_ID = 'rs-pinterest-blur';
 
 function pinText(pin: Element): string {
   const labels = queryAll(pin, 'a[aria-label]').map((a) => a.getAttribute('aria-label') ?? '');

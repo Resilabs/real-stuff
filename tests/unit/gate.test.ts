@@ -15,18 +15,22 @@ const input = (patch: Partial<GateInput>): GateInput => ({
   ...patch,
 });
 
-describe('features and plans', () => {
-  it('gives free features to everyone and pro features only to pro', () => {
+describe('features', () => {
+  it('starts the core switches on and everything else off', () => {
     expect(hasFeature(settings(), 'search')).toBe(true);
-    expect(hasFeature(settings({ features: { shopping: true } }), 'shopping')).toBe(false);
-    expect(hasFeature(settings({ plan: 'pro', features: { shopping: true } }), 'shopping')).toBe(true);
-    expect(hasFeature(settings({ plan: 'pro' }), 'shopping')).toBe(false); // pro features start switched off
+    expect(hasFeature(settings(), 'shopping')).toBe(false);
+    expect(hasFeature(settings(), 'classifier')).toBe(false);
+  });
+
+  it('follows the switch, with no plan in the way', () => {
+    expect(hasFeature(settings({ features: { shopping: true } }), 'shopping')).toBe(true);
+    expect(hasFeature(settings({ features: { search: false } }), 'search')).toBe(false);
   });
 });
 
 describe('schedule', () => {
   const workHours = allDaySchedule().map(() => ({ on: true, start: 9 * 60, end: 17 * 60 }));
-  const scheduled = settings({ plan: 'pro', features: { schedule: true }, schedule: workHours });
+  const scheduled = settings({ features: { schedule: true }, schedule: workHours });
 
   it('is active only inside the window', () => {
     expect(inScheduleWindow(workHours, new Date(2026, 10, 25, 8, 59))).toBe(false);
@@ -66,26 +70,28 @@ describe('gate', () => {
     [{ siteOff: true }, 'site-off'],
     [{ pageOff: true }, 'page-off'],
     [{ host: 'chatgpt.com' }, 'excluded-host'],
-    [{ host: 'copilot.microsoft.com', settings: settings({ plan: 'pro', features: { microsoft365: true } }) }, 'excluded-host'],
+    [{ host: 'copilot.microsoft.com', settings: settings({ features: { microsoft365: true } }) }, 'excluded-host'],
     [{ host: 'www.bing.com', path: '/chat' }, 'excluded-host'],
     [{ host: 'www.nytimes.com' }, 'news-site'],
-    [{ host: 'www.linkedin.com' }, 'plan'],
-    [{ host: 'www.amazon.co.uk' }, 'plan'],
+    [{ host: 'localhost' }, 'excluded-host'],
+    [{ host: '192.168.1.20' }, 'excluded-host'],
+    [{ host: 'wiki.corp' }, 'excluded-host'],
+    [{ host: 'www.linkedin.com' }, 'feature-off'],
+    [{ host: 'www.amazon.co.uk' }, 'feature-off'],
     [{ settings: settings({ features: { youtube: false } }) }, 'feature-off'],
-    [{ host: 'www.amazon.de', settings: settings({ plan: 'pro' }) }, 'feature-off'],
   ] as [Partial<GateInput>, string][])('%j is off because %s', (patch, reason) => {
     expect(evaluateGate(input(patch))).toMatchObject({ active: false, reason });
   });
 
-  it('runs on news sites and shops once the pro feature is on', () => {
-    const pro = settings({ plan: 'pro', features: { news: true, shopping: true } });
-    expect(evaluateGate(input({ host: 'www.nytimes.com', settings: pro })).active).toBe(true);
-    expect(evaluateGate(input({ host: 'www.amazon.co.uk', settings: pro })).active).toBe(true);
+  it('runs on news sites, shops and LinkedIn once their switch is on', () => {
+    const more = settings({ features: { news: true, shopping: true, linkedin: true } });
+    expect(evaluateGate(input({ host: 'www.nytimes.com', settings: more })).active).toBe(true);
+    expect(evaluateGate(input({ host: 'www.amazon.co.uk', settings: more })).active).toBe(true);
+    expect(evaluateGate(input({ host: 'www.linkedin.com', settings: more })).active).toBe(true);
   });
 
   it('reports the schedule as the reason outside scheduled hours', () => {
     const scheduled = settings({
-      plan: 'pro',
       features: { schedule: true },
       schedule: allDaySchedule().map(() => ({ on: true, start: 0, end: 60 })),
     });

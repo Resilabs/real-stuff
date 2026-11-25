@@ -37,7 +37,7 @@ export interface CompiledRule {
   u?: number | string;
   /** matches-path regex source. */
   p?: string;
-  /** Source list: 0 = this project, 1 = a supplied list (covered sites), 2 = a supplied list (extra rules only). */
+  /** Where the rule comes from: 0 = this project's rules/core.rules, 9 = the user's own rules. */
   src: number;
 }
 
@@ -238,7 +238,6 @@ function hostMatches(host: string, pattern: string): boolean {
   return host === pattern || host.endsWith('.' + pattern);
 }
 
-/** Candidate entity names for a host: "www.google.co.uk" -> ["www.google.co", "www.google"]. */
 /** Second-level labels that act as public suffixes under country TLDs (co.uk, com.au ...). */
 const COUNTRY_SECOND_LEVEL = new Set(['co', 'com', 'org', 'net', 'ac', 'gov', 'edu', 'or', 'ne', 'go']);
 

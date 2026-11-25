@@ -4,7 +4,9 @@ import { CosmeticLayer } from '../engine/cosmetic';
 import { removeAllUi } from '../engine/overlay';
 import { effectiveEnabled, evaluateGate, hasFeature, type GateState, type ScheduleOverride } from '../shared/gate';
 import { normalizeHost, type SiteId } from '../shared/hosts';
-import type { PageInfo, PageRequest } from '../shared/messages';
+import { addToIndex, emptyIndex, parseLine, rulesForHost, type CompiledRule } from '../shared/cosmetic-syntax';
+import type { PageInfo, PageReport, PageRequest } from '../shared/messages';
+import { PRO_STORAGE_KEY, classifierActive, normalizePro } from '../shared/pro';
 import {
   STORAGE_KEYS,
   normalizeLists,
@@ -21,6 +23,8 @@ interface PageState {
   siteOff: boolean;
   pageOff: boolean;
   override: ScheduleOverride | null;
+  /** Pro: the classifier check is switched on and paid for. */
+  classifier: boolean;
 }
 
 export interface BootOptions {
@@ -29,6 +33,22 @@ export interface BootOptions {
 }
 
 const SEARCH_SITES: readonly SiteId[] = ['google', 'bing', 'altsearch'];
+
+/** The user's own rules that apply on this host. Rules without a domain apply everywhere. */
+function userRulesFor(text: string, host: string): CompiledRule[] {
+  if (!text.trim()) return [];
+  const index = emptyIndex();
+  for (const line of text.split(/\r?\n/)) {
+    const parsed = parseLine(line);
+    if (parsed.ok) addToIndex(index, parsed.line, 9);
+  }
+  return rulesForHost(index, host, true);
+}
+
+/** Pages whose own history changes should not reset the count (they navigate constantly). */
+function keepsCountAcrossNavigation(site: SiteId): boolean {
+  return site === 'gmail' || (site === 'google' && location.pathname.startsWith('/maps'));
+}
 
 /** Host and path that the per-site and per-page switches apply to. Frames follow their top page. */
 function controllingLocation(): { host: string; path: string } {
@@ -49,11 +69,13 @@ async function readState(): Promise<PageState> {
   const pageKey = STORAGE_KEYS.pageOff(normalizeHost(host), path);
   const [sync, local] = await Promise.all([
     chrome.storage.sync.get(STORAGE_KEYS.settings),
-    chrome.storage.local.get([STORAGE_KEYS.lists, STORAGE_KEYS.scheduleOverride, siteKey, pageKey]),
+    chrome.storage.local.get([STORAGE_KEYS.lists, STORAGE_KEYS.scheduleOverride, PRO_STORAGE_KEY, siteKey, pageKey]),
   ]);
   const override = local[STORAGE_KEYS.scheduleOverride] as ScheduleOverride | undefined;
+  const settings = normalizeSettings(sync[STORAGE_KEYS.settings]);
   return {
-    settings: normalizeSettings(sync[STORAGE_KEYS.settings]),
+    settings,
+    classifier: classifierActive(settings, normalizePro(local[PRO_STORAGE_KEY])),
     lists: normalizeLists(local[STORAGE_KEYS.lists]),
     siteOff: local[siteKey] === true,
     pageOff: path !== '' && local[pageKey] === true,
@@ -82,24 +104,24 @@ export function boot(options: BootOptions = {}): void {
     removeAllUi();
   };
 
-  const start = async (state: PageState, current: GateState, cosmeticOnly: boolean) => {
+  const start = async (state: PageState, current: GateState, cosmeticOnly: boolean, userRules: CompiledRule[]) => {
     const mine = ++generation;
-    const context = new PageContext(current.site, state.settings, state.lists, normalizeHost(location.hostname));
+    const context = new PageContext(current.site, state.settings, state.lists, normalizeHost(location.hostname), {
+      classifier: state.classifier && window.top === window,
+    });
     ctx = context;
     context.start();
 
-    const extended = hasFeature(state.settings, 'extendedRules');
     const coreSite = current.site.site !== 'generic';
-    if ((coreSite && !cosmeticOnly) || extended) {
-      const sources = new Set<number>(extended ? [0, 1, 2] : [0, 1]);
+    if ((coreSite && !cosmeticOnly) || userRules.length > 0) {
       const layer = new CosmeticLayer(
         context.hider,
         context.scanner,
         SEARCH_SITES.includes(current.site.site) ? 'ai-answer' : 'ai-feature',
-        sources,
       );
       cosmetic = layer;
-      await layer.load(location.hostname, extended);
+      layer.addLocal(userRules);
+      if (coreSite && !cosmeticOnly) await layer.load(location.hostname);
       if (mine !== generation) return; // superseded while waiting for the worker
       layer.start();
     }
@@ -129,17 +151,18 @@ export function boot(options: BootOptions = {}): void {
     });
     gate = next;
 
-    // A supplied rule list can still apply on hosts where content filtering stands down.
+    // The user's own rules still apply on hosts where content filtering stands down.
     const masterOn =
       effectiveEnabled(state.settings, state.override, new Date()) &&
       !state.siteOff &&
       !state.pageOff;
     // The all-frames bundle only serves the sites it was built for.
     const inScope = !options.only || options.only.includes(next.site.site);
-    const cosmeticOnly = inScope && !next.active && masterOn && hasFeature(state.settings, 'extendedRules');
+    const userRules = masterOn ? userRulesFor(state.lists.myRules, location.hostname) : [];
+    const cosmeticOnly = inScope && !next.active && userRules.length > 0;
     const shouldRun = inScope && (next.active || cosmeticOnly);
 
-    const nextSignature = JSON.stringify([shouldRun, cosmeticOnly, next.reason, state.settings, state.lists, where.host]);
+    const nextSignature = JSON.stringify([shouldRun, cosmeticOnly, next.reason, state.settings, state.lists, where.host, state.classifier]);
     if (nextSignature === signature) return;
     signature = nextSignature;
 
@@ -148,7 +171,7 @@ export function boot(options: BootOptions = {}): void {
     // A new page, or a restart after a settings change, counts afresh: zero the badge.
     if (window.top === window) post({ t: 'page-reset' });
     if (shouldRun) {
-      await start(state, next, cosmeticOnly);
+      await start(state, next, cosmeticOnly, userRules);
     } else if (
       next.reason === 'page-off' &&
       next.site.site === 'google' &&
@@ -162,9 +185,22 @@ export function boot(options: BootOptions = {}): void {
 
   void evaluate();
 
-  // Live updates: toggles in the popup or settings take effect without a reload.
+  // Live updates: switches in the popup or settings take effect without a reload.
+  // Only changes that concern this page count; the worker also writes
+  // statistics to storage every time anything is hidden in any tab.
   let pending: ReturnType<typeof setTimeout> | null = null;
-  chrome.storage.onChanged.addListener(() => {
+  chrome.storage.onChanged.addListener((changes) => {
+    const where = controllingLocation();
+    const host = normalizeHost(where.host);
+    const relevant = new Set<string>([
+      STORAGE_KEYS.settings,
+      STORAGE_KEYS.lists,
+      STORAGE_KEYS.scheduleOverride,
+      PRO_STORAGE_KEY,
+      STORAGE_KEYS.siteOff(host),
+      STORAGE_KEYS.pageOff(host, where.path),
+    ]);
+    if (!Object.keys(changes).some((key) => relevant.has(key))) return;
     if (pending) clearTimeout(pending);
     pending = setTimeout(() => {
       pending = null;
@@ -176,27 +212,60 @@ export function boot(options: BootOptions = {}): void {
   setInterval(() => void evaluate(), 60_000);
 
   // Single-page apps change the URL without loading a new document. The page
-  // switch and the path-based exclusions depend on the path, so look again.
+  // switch and the path-based exclusions depend on the path, so look again,
+  // and let the badge show what is hidden on the new page only.
   let lastHref = location.href;
+  let recount: ReturnType<typeof setTimeout> | null = null;
   setInterval(() => {
     if (location.href === lastHref) return;
     lastHref = location.href;
     void evaluate();
+    if (window.top !== window) return;
+    if (recount) clearTimeout(recount);
+    recount = setTimeout(() => {
+      recount = null;
+      const context = ctx;
+      if (!context || keepsCountAcrossNavigation(context.site.site)) return;
+      const n = context.hider.connectedCount() + (cosmetic?.cssMatchCount() ?? 0);
+      context.setCount(n);
+      post({ t: 'page-set', n });
+    }, 1500);
   }, 1000);
 
   if (window.top === window) {
     chrome.runtime.onMessage.addListener((message: PageRequest, _sender, respond) => {
-      if (!message || message.t !== 'page-info') return undefined;
-      const info: PageInfo = {
-        host: normalizeHost(location.hostname),
-        path: location.pathname,
-        active: gate?.active ?? false,
-        reason: gate?.reason ?? null,
-        platform: gate?.site.platform ?? 'Other sites',
-        feature: gate?.site.feature ?? 'otherSites',
-        hidden: ctx?.hidden ?? 0,
-      };
-      respond(info);
+      if (!message) return undefined;
+      if (message.t === 'page-info') {
+        const info: PageInfo = {
+          host: normalizeHost(location.hostname),
+          path: location.pathname,
+          active: gate?.active ?? false,
+          reason: gate?.reason ?? null,
+          platform: gate?.site.platform ?? 'Other sites',
+          feature: gate?.site.feature ?? 'otherSites',
+          hidden: ctx?.hidden ?? 0,
+        };
+        respond(info);
+      } else if (message.t === 'page-report') {
+        const report: PageReport = {
+          version: chrome.runtime.getManifest().version,
+          url: location.origin + location.pathname,
+          site: gate?.site.site ?? 'unknown',
+          active: gate?.active ?? false,
+          reason: gate?.reason ?? null,
+          keywordMode: ctx?.settings.keywordMode ?? '',
+          hidden: ctx?.hidden ?? 0,
+          ...(ctx?.report() ?? {
+            hides: {},
+            scans: 0,
+            scanMsTotal: 0,
+            scanMsMax: 0,
+            classifier: { on: false, asked: 0, flagged: 0, late: 0 },
+          }),
+          rules: cosmetic?.report() ?? [],
+        };
+        respond(report);
+      }
       return undefined;
     });
   }

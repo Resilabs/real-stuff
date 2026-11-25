@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { LIMITS, normalizeLists, normalizeSchedule, normalizeSettings } from '../../src/shared/settings';
 import { KEEP_DAYS, RECENT_LIMIT, addToStats, dayKey, emptyStats, normalizeStats, snapshot } from '../../src/shared/stats';
-import { mostlyLatin, sampleOf, TEXT_CHECK } from '../../src/classify/text';
 import { namesIn } from '../../src/sites/music';
 
 describe('settings', () => {
   it('fills in defaults for missing or broken input', () => {
     for (const raw of [undefined, null, 'x', 42, {}]) {
       const s = normalizeSettings(raw);
-      expect(s).toMatchObject({ enabled: true, plan: 'free', audioEndpoint: '', textEndpoint: '' });
+      expect(s).toMatchObject({ enabled: true, keywordMode: 'balanced', placeholders: true, features: {} });
       expect(s.schedule).toHaveLength(7);
     }
   });
@@ -32,6 +31,19 @@ describe('settings', () => {
     expect(lists.keywords[1]).toHaveLength(LIMITS.keywordLength);
     expect(lists.keywords).toHaveLength(LIMITS.keywords);
     expect(lists.ytBlocked).toEqual([]);
+  });
+
+  it('keeps allow-phrases and own rules within their limits', () => {
+    const lists = normalizeLists({ allowPhrases: [' Claude Monet ', 'claude monet', 9], myRules: 'x'.repeat(LIMITS.myRulesLength + 50) });
+    expect(lists.allowPhrases).toEqual(['Claude Monet']);
+    expect(lists.myRules).toHaveLength(LIMITS.myRulesLength);
+    expect(normalizeLists({ myRules: 42 }).myRules).toBe('');
+  });
+
+  it('accepts only the two keyword modes', () => {
+    expect(normalizeSettings({ keywordMode: 'strict' }).keywordMode).toBe('strict');
+    expect(normalizeSettings({ keywordMode: 'loose' }).keywordMode).toBe('balanced');
+    expect(normalizeSettings({ placeholders: false }).placeholders).toBe(false);
   });
 });
 
@@ -60,7 +72,6 @@ describe('stats', () => {
     expect(snap.week).toBe(105);
     expect(snap.month).toBe(116);
     expect(snap.total).toBe(1116);
-    expect(snap.hoursSaved).toBe(Math.round((1116 * 10) / 60));
   });
 
   it('bounds its own size', () => {
@@ -76,25 +87,6 @@ describe('stats', () => {
   it('survives broken stored data', () => {
     expect(normalizeStats('garbage').total).toBe(0);
     expect(normalizeStats({ total: -4, days: null }).total).toBe(0);
-  });
-});
-
-describe('text classification sampling', () => {
-  it('drops the leading words and caps the length', () => {
-    const post = 'Jane Doe Senior Manager at ' + 'word '.repeat(400);
-    const sample = sampleOf(post);
-    expect(sample.startsWith('word')).toBe(true);
-    expect(sample.length).toBeLessThanOrEqual(TEXT_CHECK.sampleChars);
-  });
-
-  it('refuses samples that are too short to judge', () => {
-    expect(sampleOf('one two three four five six seven')).toBe('');
-  });
-
-  it('accepts Latin-script text only', () => {
-    expect(mostlyLatin('Grüße aus München, ça va très bien')).toBe(true);
-    expect(mostlyLatin('これは日本語の文章です')).toBe(false);
-    expect(mostlyLatin('1234 5678 !!!')).toBe(false);
   });
 });
 

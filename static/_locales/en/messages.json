@@ -1,7 +1,7 @@
 {
   "appName": {
-    "message": "AI Filter",
-    "description": "Extension name. Placeholder: see docs/OPEN_QUESTIONS.md."
+    "message": "Real Stuff",
+    "description": "Extension name."
   },
   "appDescription": {
     "message": "Hides AI answers, AI features and AI-generated content across search, video, social and music sites.",

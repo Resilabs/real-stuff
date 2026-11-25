@@ -1,36 +1,65 @@
-# AI Filter (working name)
+# Real Stuff
 
 A browser extension that hides AI answers, AI features and AI-made content on
-the sites people use every day. It is a first-draft, feature-for-feature
-rebuild of what the "AI Content Shield" extension (version 1.2.0) does, with
-its own code, its own interface and openly licensed blocklists.
+the sites people use every day, so that what is left is the real stuff.
 
-**Status: first draft.** It builds, passes 191 unit and DOM tests and a
-31-check run in real Chrome against fixture pages. It has **not** been run
-against the live sites yet. Read these three files before relying on it:
+**Status: second draft, not yet tried on the live sites.** It builds, passes
+275 unit and page tests and a 43-check run in real Chrome against fixture
+pages. Before relying on it, read:
 
-- [docs/PARITY.md](docs/PARITY.md): what matches the reference, what differs, what is missing
-- [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md): everything left for discussion, including legal and licensing points
-- [docs/SMOKE_TEST.md](docs/SMOKE_TEST.md): the manual checklist for the live sites
+- [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md): what is decided and what is still open
+- [docs/SMOKE_TEST.md](docs/SMOKE_TEST.md): the checklist for the live sites
+- [docs/PARITY.md](docs/PARITY.md): how it compares with the extension it started from
+
+## Free and Pro
+
+| | Free | Pro |
+| --- | --- | --- |
+| Everything in "What it does" below: every site switch, labels, blocklists, keywords, rules, the schedule, your own lists and rules | Yes | Yes |
+| Classifier check: long posts that carry no label and mention no keyword are scored by a model, and the ones it rates as AI-written are tucked away behind a Show bar (feeds of X, Reddit and LinkedIn) | No | Yes |
+
+The split follows cost. Everything free runs on your device and costs nothing
+to run. A classifier costs money for every post it looks at, so it sits behind
+a licence key and a service. The engine behind that service is swappable: a
+trained detector, a language model, or a mix of both
+([docs/CLASSIFIER_API.md](docs/CLASSIFIER_API.md)).
+
+**There is no official classifier service yet.** `npm run service` starts a
+stand-in on your own computer for development, and `npm run eval` measures an
+engine against labelled samples before anyone trusts it.
 
 ## What it does
 
 | Group | Sites | What is hidden |
 | --- | --- | --- |
 | Search | Google, Bing, DuckDuckGo, Brave, Ecosia, Yahoo | AI Overviews, AI Mode, assistant answers, AI answers in "People also ask" (behind a Show bar), image results from known AI image sites |
-| Video | YouTube, TikTok | AI-related videos in feeds, AI summaries and Ask buttons; a warning card on videos that are labelled, tagged or called out as AI |
+| Video | YouTube, TikTok | AI-related videos in feeds, videos from listed AI channels, AI summaries and Ask buttons; a warning card on videos that are labelled, tagged or called out as AI |
 | Social | X, Instagram, Facebook, Threads, Reddit, Pinterest | AI-related posts, posts with the platform's AI label or AI hashtags, Grok, Reddit Answers |
 | Music | Spotify, YouTube Music, SoundCloud, Apple Music | Rows by listed AI artists; their tracks are skipped |
-| Everything else | Any site | List entries that mention AI, embedded AI chat widgets, IMDb AI review summaries |
-| Pro | LinkedIn, Gmail, Google Docs and Drive, Microsoft 365, Amazon, eBay, PDF tools, news sites | Copilot, Gemini and other assistants, AI summaries, AI-related promotional mail, AI-related stories |
-| Pro | Any | Custom keywords, YouTube block and allow lists, a weekly schedule, dark mode, optional AI-voice and AI-text checks through a service you configure |
+| Everything else | Any site | List entries that mention AI (behind a Show bar), embedded AI chat widgets, IMDb AI review summaries |
+| Off until you switch them on | LinkedIn, Gmail, Google Docs and Drive, Microsoft 365, Amazon, eBay, PDF tools, news sites | Copilot, Gemini and other assistants, AI summaries, AI-related promotional mail, AI-related posts and stories |
 
 "AI-related" means a keyword match. It is a topic filter and makes no claim
-about who or what wrote the text.
+about who or what wrote the text. Two modes: **Balanced** (the default) skips
+names that are also ordinary words, such as Claude, Gemini, Bard and Llama,
+unless a version number or a second such name is with them; **Strict** hides
+on every mention. Keyword hiding stands down when you search for an AI term
+or open a page whose own title is about AI.
 
-The popup has a main switch, a switch for the current site and one for the
-current page, and says why filtering is off when it is. Everything applies
-live, without reloading the page.
+Controls:
+
+- **Popup**: a main switch, a switch for the current site and one for the
+  current page, the reason when filtering is off, and "Copy page report",
+  which puts a plain-text account of what matched on the page on the clipboard.
+- **Settings**: one switch per group of sites; how strict (keyword mode, Show
+  bars, strict image filtering, AI-assisted artists); your own keywords,
+  YouTube channel lists and phrases that are never an AI mention; "Never
+  filter here"; "My rules" (your own rules in uBlock Origin cosmetic syntax);
+  a weekly schedule; Real Stuff Pro; statistics; the bundled lists and their
+  sources.
+
+Everything applies live, without reloading the page. Dark mode follows the
+system setting.
 
 ## Build and install
 
@@ -47,55 +76,88 @@ unpacked" and pick `dist/`. `npm run zip` makes an archive for a store upload.
 The blocklists in `data/generated/` are committed, so a build needs no network.
 `npm run data` rebuilds them from the upstream lists named in
 `data/sources.json` and pins the versions in `data/generated/sources.lock.json`.
+`npm run data -- --without aislist` leaves out the one list that is licensed
+for non-commercial use only (see Data sources).
+
+To try the Pro path:
+
+    npm run service      # stand-in classifier on http://localhost:8787, licence key "dev"
+
+In Settings, under Real Stuff Pro, enter the key `dev` and the service
+`http://localhost:8787`, press "Save and check", then switch the classifier
+check on. `ENGINE=llm LLM_URL=... LLM_MODEL=... npm run service` asks a
+language model instead of the built-in test double, and
+`npm run eval -- --data samples.jsonl` reports how many AI texts an engine
+catches and how many human texts it would wrongly hide.
 
 ## How it is put together
 
-    src/shared/      settings, feature catalogue, host classification, gating, rule syntax, stats (no DOM)
+    src/shared/      settings, feature catalogue, Pro state, host classification, gating, rule syntax, stats (no DOM)
     src/detect/      keyword matcher, hashtag and comment signals
-    src/engine/      scanner, hider, page context, cosmetic rule layer, in-page cards (shadow DOM)
+    src/engine/      scanner, hider, page context, cosmetic rule layer, in-page cards and bars (shadow DOM)
     src/sites/       one module per site or family of sites
-    src/classify/    samplers for the optional voice and text checks
     src/content/     boot sequence for pages and for embedded frames
     src/background/  service worker: list lookups, stats, badge, classifier client
     src/ui/          popup and settings
+    service/         the classifier service contract as a Node handler, engines, a development server
     rules/core.rules own cosmetic rules, in a subset of uBlock Origin syntax
     data/            upstream source list and the compiled blocklists
+    scripts/         list importer, icon drawing, classifier evaluation
     tests/           unit, jsdom and browser tests
 
-Two layers do the work on a page:
+Three layers do the work on a page:
 
 1. **Rules.** `rules/core.rules` is compiled at build time. The worker hands
    each page only the rules for its host; plain ones become a stylesheet,
-   the rest (`:has-text`, `:upward`, attribute removal) run as scripts.
+   the rest (`:has-text`, `:upward`, attribute removal) run as scripts. Your
+   own rules from Settings join them.
 2. **Site modules.** Code for what selectors cannot express: reading labels,
    judging text, asking the worker whether a channel, artist or image host is
-   listed, showing warning cards and placeholders, skipping tracks.
+   listed, showing warning cards and Show bars, skipping tracks.
+3. **Second opinion (Pro).** Long posts that the first two layers let through
+   are sent, through the worker, to the classifier service. Only posts the
+   reader has not reached yet are asked about, and a hidden post always keeps
+   a Show bar, because a classifier can be wrong about a person's own writing.
 
 Design choices worth knowing:
 
-- Hiding sets a `data-aif-hidden` attribute that one stylesheet rule targets.
+- Hiding sets a `data-rs-hidden` attribute that one stylesheet rule targets.
   Nothing is removed, so switching off restores the page exactly.
 - Blocklists live in the service worker and are queried in batches. Pages do
   not carry them.
 - The worker is the only writer of statistics and badge counts.
-- Permissions are `storage` and `alarms`. Host access for a detection service
-  is requested only when you save its address.
+- Permissions are `storage` and `alarms`, nothing else.
+- Filtering stands down by itself on AI tools, work apps, streaming services,
+  government sites and anything on a private network.
 
 ## Privacy
 
-Nothing leaves the browser by default. There is no analytics, no account and
-no remote configuration. The only network calls the extension can make are to
-detection endpoints that you enter yourself
-([docs/CLASSIFIER_API.md](docs/CLASSIFIER_API.md)); with those set and the
-matching Pro feature on, short audio clips or post text are sent to that
-address.
+On the free plan nothing leaves the browser. There is no analytics, no
+account and no remote configuration.
+
+Pro changes that in one, narrow way. With a licence key saved, the key is
+sent to the classifier service to confirm the plan. With the plan confirmed
+and the classifier check switched on, the text of long posts (400 characters
+or more, cut at 1,200) in the feeds of X, Reddit and LinkedIn is sent to the
+service for scoring, together with the key. Nothing else is sent: no page
+addresses, no names, no history, and nothing from mail, documents or any other
+site. The extension itself keeps only a hash and a score per post. A published
+build has to say all of this in its privacy policy and store listing.
 
 ## Data sources
 
 See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). In short: Spotify
 artists from spotify-ai-blocker (MIT), AI music projects from Soul Over AI
-(CC BY 4.0), AI image sites from the Huge AI Blocklist (CC0).
+(CC BY 4.0), AI image sites from the Huge AI Blocklist (CC0), and YouTube
+channels from AiSList (CC BY-NC 4.0).
+
+AiSList allows non-commercial use only. It ships in its own file so that a
+build can leave it out, and whether a product that sells a Pro plan may bundle
+it is an open question that has to be settled with its maintainer before any
+public release (docs/OPEN_QUESTIONS.md).
 
 ## Licence
 
-Not decided yet (docs/OPEN_QUESTIONS.md, item 3).
+The code is licensed under the GNU General Public License, version 3 or (at
+your option) any later version. See [LICENSE](LICENSE). The bundled lists keep
+their own licences, as set out in THIRD_PARTY_NOTICES.md.

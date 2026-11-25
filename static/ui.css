@@ -11,20 +11,22 @@
   --off: #c9c9cf;
   --danger: #b42318;
   --radius: 12px;
-  color-scheme: light;
+  color-scheme: light dark;
 }
-:root[data-theme='dark'] {
-  --bg: #17171a;
-  --surface: #212125;
-  --text: #f1f1f3;
-  --muted: #a3a3ad;
-  --line: #36363c;
-  --accent: #fb923c;
-  --accent-soft: #33221a;
-  --on: #f1f1f3;
-  --off: #55555e;
-  --danger: #f97066;
-  color-scheme: dark;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17171a;
+    --surface: #212125;
+    --text: #f1f1f3;
+    --muted: #a3a3ad;
+    --line: #36363c;
+    --accent: #fb923c;
+    --accent-soft: #33221a;
+    --on: #f1f1f3;
+    --off: #55555e;
+    --danger: #f97066;
+    color-scheme: dark;
+  }
 }
 
 * { box-sizing: border-box; }
@@ -121,10 +123,10 @@ body.options { padding: 0 20px 80px; }
 .options .plan label:has(input:checked) { border-color: var(--on); box-shadow: inset 0 0 0 1px var(--on); }
 .options .field { margin-top: 12px; }
 .options .field > label { display: block; font-weight: 550; margin-bottom: 4px; }
-.options input[type='text'], .options input[type='url'], .options input[type='time'] {
+.options input[type='text'], .options input[type='url'], .options input[type='password'], .options input[type='time'] {
   border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 6px 10px;
 }
-.options input[type='text'], .options input[type='url'] { width: 100%; }
+.options input[type='text'], .options input[type='url'], .options input[type='password'] { width: 100%; }
 .options .adder { display: flex; gap: 8px; }
 .options .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .options .chip {
@@ -149,7 +151,16 @@ body.options { padding: 0 20px 80px; }
 .options table.plain th { color: var(--muted); border-top: 0; }
 .options .msg { margin-top: 8px; font-size: 13px; min-height: 1.5em; }
 .options .msg.err { color: var(--danger); }
+.options .msg.ok { color: var(--on); }
 @media (max-width: 640px) {
   .options .stats { grid-template-columns: repeat(2, 1fr); }
   .options .cols { grid-template-columns: 1fr; }
 }
+
+.options textarea {
+  width: 100%; min-height: 120px; border: 1px solid var(--line); background: var(--bg); border-radius: 8px;
+  padding: 8px 10px; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; resize: vertical;
+}
+.options select { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 5px 8px; }
+.options .plain button.link { all: unset; cursor: pointer; color: var(--muted); text-decoration: underline; }
+.popup footer .done { color: var(--accent); }

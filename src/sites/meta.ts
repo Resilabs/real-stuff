@@ -1,5 +1,3 @@
-import { TextSampler } from '../classify/text';
-import { VoiceSampler } from '../classify/voice';
 import type { PageContext } from '../engine/context';
 import { belowViewport, queryAll, rawText } from '../engine/dom';
 import type { HideReason } from '../engine/hider';
@@ -62,7 +60,6 @@ const IG_SINGLE = /\/(p|reel|reels|stories)\//;
 export function instagramModule(ctx: PageContext): void {
   const warned = new Set<string>();
   let overlay: OverlayHandle | null = null;
-  const voice = new VoiceSampler(ctx, { every: 3, minDurationSec: 45, requireSound: true, delayMs: 5000 });
 
   const warn = (path: string, video: HTMLVideoElement | null, message: string) => {
     if (warned.has(path) || location.pathname !== path) return;
@@ -75,23 +72,6 @@ export function instagramModule(ctx: PageContext): void {
       { label: 'Home', primary: true, run: () => void (location.href = 'https://www.instagram.com/') },
       { label: 'Explore', run: () => void (location.href = 'https://www.instagram.com/explore/') },
     ]);
-  };
-
-  const considerVoice = (video: HTMLVideoElement, holder: Element | null, path: string) => {
-    if (!voice.enabled) return;
-    const key = video.currentSrc || video.src || path;
-    voice.consider(
-      video,
-      key,
-      () => video.isConnected && !video.paused && location.pathname === path,
-      () => {
-        if (holder && !IG_SINGLE.test(path)) {
-          if (ctx.hider.hide(holder, 'classifier', 'post')) video.pause();
-        } else {
-          warn(path, video, "This video's audio was flagged as AI-generated.");
-        }
-      },
-    );
   };
 
   ctx.scanner.add(() => {
@@ -107,9 +87,7 @@ export function instagramModule(ctx: PageContext): void {
       const tag = findAiHashtag(rawText(main));
       if (tag) {
         warn(path, video, `This post is tagged #${tag}.`);
-        return;
       }
-      if (video) considerVoice(video, null, path);
       return;
     }
 
@@ -128,9 +106,6 @@ export function instagramModule(ctx: PageContext): void {
         return null;
       },
     });
-    for (const video of queryAll<HTMLVideoElement>(document, 'article video')) {
-      if (!video.paused) considerVoice(video, video.closest('article'), path);
-    }
   });
 
   ctx.scanner.onNavigate(() => {
@@ -145,7 +120,6 @@ export function instagramModule(ctx: PageContext): void {
 const FB_MESSAGE = '[data-ad-preview="message"], [data-ad-comet-preview="message"], [data-ad-rendering-role="story_message"]';
 const FB_ENGAGEMENT = '[data-ad-rendering-role="like_button"], [aria-label="Like"][role="button"]';
 const FB_POST_MENU = /actions for this post/i;
-const FB_NOISE = new Set(['timeline photos', 'see more', 'see less', 'facebook']);
 
 /** Feed post containers. Facebook has no stable post element, so two anchors are combined. */
 function facebookPosts(): HTMLElement[] {
@@ -174,20 +148,9 @@ function facebookPostText(post: Element): string {
   return parts.join(' ');
 }
 
-function facebookBodyText(post: Element): string {
-  const seen = new Set<string>();
-  for (const span of queryAll(post, 'span[dir="auto"]')) {
-    const text = rawText(span);
-    if (!text || FB_NOISE.has(text.toLowerCase())) continue;
-    if (text.length > 20 || span.closest(FB_MESSAGE)) seen.add(text);
-  }
-  return [...seen].join(' ');
-}
-
 export function facebookModule(ctx: PageContext): void {
   const warnedReels = new Set<string>();
   let overlay: OverlayHandle | null = null;
-  const sampler = new TextSampler(ctx, { posts: facebookPosts, textOf: facebookBodyText });
 
   const onReel = () => location.pathname.includes('/reel');
   const onSinglePost = () => location.pathname.includes('/posts');
@@ -221,7 +184,6 @@ export function facebookModule(ctx: PageContext): void {
         return belowViewport(post) ? reason : undefined;
       },
     });
-    sampler.scan();
   });
 
   ctx.scanner.onNavigate(() => {

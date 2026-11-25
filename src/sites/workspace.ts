@@ -2,7 +2,7 @@ import type { PageContext } from '../engine/context';
 import { queryAll, rawText } from '../engine/dom';
 
 /**
- * Gmail and Google Workspace (paid tier in the reference product).
+ * Gmail and Google Workspace (off until switched on).
  *
  * Gemini entry points are mostly hidden by cosmetic rules. This module covers
  * what needs logic: promotional mail that mentions AI, menu entries that can

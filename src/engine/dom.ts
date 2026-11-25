@@ -1,8 +1,8 @@
 /** Small DOM helpers shared by the engine and the site modules. */
 
-export const PREFIX = 'aif';
-export const HIDDEN_ATTR = 'data-aif-hidden';
-export const UI_ATTR = 'data-aif-ui';
+export const PREFIX = 'rs';
+export const HIDDEN_ATTR = 'data-rs-hidden';
+export const UI_ATTR = 'data-rs-ui';
 
 /** Visible-ish text of an element, collapsed to single spaces. */
 export function textOf(el: Element | null | undefined): string {

@@ -1,6 +1,9 @@
-import { FEATURES, type FeatureInfo } from '../shared/features';
-import { hasFeature, planAllows } from '../shared/gate';
+import { parseLine } from '../shared/cosmetic-syntax';
+import { FEATURES, featureInfo, type FeatureGroup, type FeatureInfo, type FeatureKey } from '../shared/features';
+import { hasFeature } from '../shared/gate';
+import { normalizeHost } from '../shared/hosts';
 import type { DataInfo } from '../shared/messages';
+import { BUILT_IN_SERVICE, CLASSIFIER_SITES, REVIEW, loadPro, savePro, serviceBase, type ProState } from '../shared/pro';
 import {
   LIMITS,
   STORAGE_KEYS,
@@ -10,11 +13,12 @@ import {
   loadSettings,
   saveLists,
   saveSettings,
+  type KeywordMode,
   type Schedule,
   type Settings,
   type UserLists,
 } from '../shared/settings';
-import { applyTheme, el, fmt, masterState, minutesToTime, send, setMaster, setSwitch, timeToMinutes } from './common';
+import { el, fmt, masterState, minutesToTime, send, setMaster, setSwitch, timeToMinutes } from './common';
 
 const app = document.getElementById('app') as HTMLElement;
 const master = document.getElementById('master') as HTMLButtonElement;
@@ -31,9 +35,14 @@ const KIND_LABELS: Record<string, string> = {
   email: 'Emails',
   item: 'Other items',
 };
+const SITE_OFF_PREFIX = STORAGE_KEYS.siteOff('');
+
+type ListKey = 'keywords' | 'ytBlocked' | 'ytAllowed' | 'allowPhrases';
 
 let settings: Settings;
 let lists: UserLists;
+let pro: ProState;
+let sitesOff: string[] = [];
 
 /* --------------------------------- helpers --------------------------------- */
 
@@ -53,62 +62,55 @@ async function patch(change: (current: Settings) => Settings): Promise<void> {
   await saveSettings(settings);
 }
 
-function featureRow(info: FeatureInfo): HTMLElement {
-  const allowed = planAllows(settings, info.key);
-  const on = allowed && featureToggled(settings, info.key);
-  const title = el('div', { class: 'title' }, [info.title]);
-  if (info.tier === 'pro') title.append(' ', el('span', { class: 'tag' }, ['PRO']));
-  if (info.extra) title.append(' ', el('span', { class: 'tag' }, ['EXTRA']));
-  return el('div', { class: allowed ? 'item' : 'item locked' }, [
-    el('div', {}, [title, el('div', { class: 'hint' }, [info.hint])]),
-    toggle(
-      on,
-      info.title,
-      (next) => void patch((s) => ({ ...s, features: { ...s.features, [info.key]: next } })),
-      !allowed,
-    ),
-  ]);
+function row(title: string, hint: string, control: Node): HTMLElement {
+  return el('div', { class: 'item' }, [el('div', {}, [el('div', { class: 'title' }, [title]), el('div', { class: 'hint' }, [hint])]), control]);
 }
 
-/* --------------------------------- sections -------------------------------- */
-
-function planSection(): HTMLElement {
-  const option = (value: 'free' | 'pro', title: string, hint: string) => {
-    const input = el('input', { type: 'radio', name: 'plan', value });
-    input.checked = settings.plan === value;
-    input.addEventListener('change', () => void patch((s) => ({ ...s, plan: value })));
-    return el('label', {}, [input, el('span', {}, [el('b', {}, [title]), el('div', { class: 'hint muted small' }, [hint])])]);
-  };
-  return section(
-    'plan',
-    'Plan',
-    'This build has no billing. The plan is a local switch that unlocks the features the reference product sells as Pro.',
-    [
-      el('div', { class: 'plan' }, [
-        option('free', 'Free', 'Search, video, social and music filtering.'),
-        option('pro', 'Pro', 'Adds detection services, custom lists, work apps, shopping, news and scheduling.'),
-      ]),
-    ],
+function featureRow(info: FeatureInfo, locked = false): HTMLElement {
+  return row(
+    info.title,
+    info.hint,
+    toggle(
+      featureToggled(settings, info.key) && !locked,
+      info.title,
+      (next) => void patch((s) => ({ ...s, features: { ...s.features, [info.key]: next } })),
+      locked,
+    ),
   );
 }
 
-function featureSection(id: string, title: string, lead: string, pick: (f: FeatureInfo) => boolean): HTMLElement {
-  return section(id, title, lead, FEATURES.filter(pick).map(featureRow));
+const group = (name: FeatureGroup) => FEATURES.filter((f) => f.group === name).map((info) => featureRow(info));
+const featureSwitch = (key: FeatureKey) => featureRow(featureInfo(key));
+
+/* --------------------------------- sections -------------------------------- */
+
+function strictnessSection(): HTMLElement {
+  const mode = el('select', { 'aria-label': 'Keyword matching' }, [
+    el('option', { value: 'balanced' }, ['Balanced']),
+    el('option', { value: 'strict' }, ['Strict']),
+  ]);
+  mode.value = settings.keywordMode;
+  mode.addEventListener('change', () => void patch((s) => ({ ...s, keywordMode: mode.value as KeywordMode })));
+  return section('strictness', 'How strict', 'Where the line sits between hiding too much and too little.', [
+    row(
+      'Keyword matching',
+      'Balanced ignores names that are also ordinary words (Claude, Gemini, Bard, Llama) unless a version number or a second such name is with them. Strict hides on every mention.',
+      mode,
+    ),
+    row(
+      'Leave a Show bar on other websites',
+      'On sites without their own rules a keyword match is only a guess, so the hidden entry can be brought back with one click.',
+      toggle(settings.placeholders, 'Leave a Show bar', (next) => void patch((s) => ({ ...s, placeholders: next }))),
+    ),
+    ...group('strict'),
+  ]);
 }
 
-function listEditor(
-  label: string,
-  hint: string,
-  key: keyof UserLists,
-  maxItems: number,
-  maxLength: number,
-  enabled: boolean,
-): HTMLElement {
+function listEditor(label: string, hint: string, key: ListKey, maxItems: number, maxLength: number, enabled: boolean): HTMLElement {
   const values = lists[key];
   const input = el('input', { type: 'text', maxlength: String(maxLength), placeholder: hint, 'aria-label': label });
   const add = el('button', { class: 'btn', type: 'button' }, ['Add']);
-  const full = values.length >= maxItems;
-  input.disabled = add.disabled = !enabled || full;
+  input.disabled = add.disabled = !enabled || values.length >= maxItems;
   const commit = () => {
     const text = input.value.trim().slice(0, maxLength);
     if (!text || values.some((v) => v.toLowerCase() === text.toLowerCase())) {
@@ -141,14 +143,79 @@ function listEditor(
 
 function listsSection(): HTMLElement {
   const enabled = hasFeature(settings, 'customLists');
-  const lead = enabled
-    ? 'Keywords are matched as whole words, ignoring case, on every site that is filtered. They are ignored while you are searching for that word yourself.'
-    : 'Turn on "Custom keywords and YouTube channel lists" under Pro features to use these lists.';
-  return section('lists', 'Keywords and channels', lead, [
-    listEditor('Keywords to hide', 'for example: prompt engineering', 'keywords', LIMITS.keywords, LIMITS.keywordLength, enabled),
-    listEditor('YouTube channels to always hide', 'channel name, as shown on YouTube', 'ytBlocked', LIMITS.channels, LIMITS.channelLength, enabled),
-    listEditor('YouTube channels to always show', 'channel name, as shown on YouTube', 'ytAllowed', LIMITS.channels, LIMITS.channelLength, enabled),
-  ]);
+  return section(
+    'lists',
+    'Keywords and channels',
+    'Keywords are matched as whole words, ignoring case, on every site that is filtered. They are ignored while you are searching for that word yourself.',
+    [
+      featureSwitch('customLists'),
+      listEditor('Keywords to hide', 'for example: prompt engineering', 'keywords', LIMITS.keywords, LIMITS.keywordLength, enabled),
+      listEditor('YouTube channels to always hide', 'channel name, as shown on YouTube', 'ytBlocked', LIMITS.channels, LIMITS.channelLength, enabled),
+      listEditor('YouTube channels to always show', 'channel name, as shown on YouTube', 'ytAllowed', LIMITS.channels, LIMITS.channelLength, enabled),
+      listEditor('Phrases that are never an AI mention', 'for example: Claude Monet', 'allowPhrases', LIMITS.allowPhrases, LIMITS.allowPhraseLength, true),
+    ],
+  );
+}
+
+function sitesSection(): HTMLElement {
+  const input = el('input', { type: 'text', placeholder: 'example.com', 'aria-label': 'Site to leave alone' });
+  const add = el('button', { class: 'btn', type: 'button' }, ['Add']);
+  const commit = () => {
+    const host = normalizeHost(input.value.trim().replace(/^[a-z]+:\/\//i, '').split(/[/?#]/)[0] ?? '');
+    if (host && /^[a-z0-9.-]+$/.test(host)) void chrome.storage.local.set({ [STORAGE_KEYS.siteOff(host)]: true });
+    else input.value = '';
+  };
+  add.addEventListener('click', commit);
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') commit();
+  });
+  const chips = el(
+    'div',
+    { class: 'chips' },
+    sitesOff.map((host) => {
+      const remove = el('button', { type: 'button', 'aria-label': `Filter ${host} again` }, ['×']);
+      remove.addEventListener('click', () => void chrome.storage.local.remove(STORAGE_KEYS.siteOff(host)));
+      return el('span', { class: 'chip' }, [host, remove]);
+    }),
+  );
+  return section(
+    'sites',
+    'Never filter here',
+    'Sites you switched off, from the popup or here. Real Stuff also stands down by itself on AI tools, work apps, streaming services, government sites and anything on your own network.',
+    [el('div', { class: 'adder' }, [input, add]), chips],
+  );
+}
+
+function rulesSection(): HTMLElement {
+  const area = el('textarea', { spellcheck: 'false', 'aria-label': 'My rules', placeholder: 'example.com##.ai-summary\nexample.org#?#button:has-text(Ask AI)' });
+  area.value = lists.myRules;
+  const message = el('div', { class: 'msg', role: 'status' });
+  const describe = (text: string) => {
+    let ok = 0;
+    let skipped = 0;
+    for (const line of text.split(/\r?\n/)) {
+      const result = parseLine(line);
+      if (result.ok) ok++;
+      else if (result.reason !== 'comment') skipped++;
+    }
+    return skipped ? `${ok} rule(s) in use, ${skipped} line(s) not understood and ignored.` : `${ok} rule(s) in use.`;
+  };
+  message.textContent = lists.myRules.trim() ? describe(lists.myRules) : '';
+  const save = el('button', { class: 'btn primary', type: 'button' }, ['Save rules']);
+  save.addEventListener('click', () => {
+    const text = area.value.slice(0, LIMITS.myRulesLength);
+    void loadLists()
+      .then((current) => saveLists({ ...current, myRules: text }))
+      .then(() => {
+        message.textContent = `Saved. ${describe(text)}`;
+      });
+  });
+  return section(
+    'rules',
+    'My rules',
+    'Hide anything else yourself. One rule per line, written the way uBlock Origin writes cosmetic filters: a site, two hash signs, then a CSS selector. Lines that start with an exclamation mark are comments. Rules apply wherever Real Stuff is switched on, including sites it otherwise leaves alone.',
+    [area, el('div', { class: 'field' }, [save]), message],
+  );
 }
 
 function scheduleSection(): HTMLElement {
@@ -179,11 +246,7 @@ function scheduleSection(): HTMLElement {
       },
       !enabled,
     );
-    return el('tr', {}, [
-      el('td', { class: 'day' }, [DAY_NAMES[index] ?? '']),
-      el('td', {}, [dayToggle]),
-      el('td', {}, [start, ' to ', end]),
-    ]);
+    return el('tr', {}, [el('td', { class: 'day' }, [DAY_NAMES[index] ?? '']), el('td', {}, [dayToggle]), el('td', {}, [start, ' to ', end])]);
   });
 
   const preset = (label: string, make: () => Schedule) => {
@@ -194,80 +257,65 @@ function scheduleSection(): HTMLElement {
   };
   const everyDay = (start: number, end: number) => () => Array.from({ length: 7 }, () => ({ on: true, start, end }));
 
-  const lead = enabled
-    ? 'Filtering runs only inside these hours. Flipping the main switch by hand overrides the schedule until the schedule next agrees with it.'
-    : 'Turn on "Scheduled blocking" under Pro features to use a schedule.';
-  return section('schedule', 'Schedule', lead, [
-    el('table', { class: 'days' }, rows),
-    el('div', { class: 'presets' }, [
-      preset('Work hours (09:00 to 17:00)', everyDay(9 * 60, 17 * 60)),
-      preset('Evenings (18:00 to 23:59)', everyDay(18 * 60, 1440)),
-      preset('All day', allDaySchedule),
-    ]),
-  ]);
+  return section(
+    'schedule',
+    'Schedule',
+    'Filtering runs only inside these hours. Flipping the main switch by hand overrides the schedule until the schedule next agrees with it.',
+    [
+      featureSwitch('schedule'),
+      el('table', { class: 'days' }, rows),
+      el('div', { class: 'presets' }, [
+        preset('Work hours (09:00 to 17:00)', everyDay(9 * 60, 17 * 60)),
+        preset('Evenings (18:00 to 23:59)', everyDay(18 * 60, 1440)),
+        preset('All day', allDaySchedule),
+      ]),
+    ],
+  );
 }
 
-function originPattern(url: string): string | null {
-  try {
-    const parsed = new URL(url);
-    const local = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
-    if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && local)) return null;
-    return `${parsed.protocol}//${parsed.hostname}/*`;
-  } catch {
-    return null;
-  }
-}
+const SITE_NAMES: Record<string, string> = { x: 'X', reddit: 'Reddit', linkedin: 'LinkedIn' };
 
-function detectionSection(): HTMLElement {
-  const audio = el('input', { type: 'url', value: settings.audioEndpoint, placeholder: 'https://example.com/detect-audio', id: 'audio-endpoint' });
-  const text = el('input', { type: 'url', value: settings.textEndpoint, placeholder: 'https://example.com/detect-text', id: 'text-endpoint' });
-  const message = el('div', { class: 'msg', role: 'status' });
-  const saveButton = el('button', { class: 'btn primary', type: 'button' }, ['Save and grant access']);
+function proSection(): HTMLElement {
+  const active = pro.plan === 'pro';
+  const key = el('input', { type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: 'Paste your licence key', 'aria-label': 'Licence key' });
+  key.value = pro.key;
+  const service = el('input', { type: 'url', spellcheck: 'false', placeholder: BUILT_IN_SERVICE || 'https://', 'aria-label': 'Classifier service address' });
+  service.value = pro.service;
 
-  saveButton.addEventListener('click', () => {
-    const values = { audioEndpoint: audio.value.trim(), textEndpoint: text.value.trim() };
-    const origins: string[] = [];
-    for (const value of Object.values(values)) {
-      if (!value) continue;
-      const pattern = originPattern(value);
-      if (!pattern) {
-        message.className = 'msg err';
-        message.textContent = 'Endpoints must be https URLs (http is allowed for localhost only).';
-        return;
-      }
-      origins.push(pattern);
-    }
-    // permissions.request must be called directly from the click, before any await.
-    const granted = origins.length ? chrome.permissions.request({ origins }) : Promise.resolve(true);
-    void granted
-      .then(async (ok) => {
-        if (!ok) {
-          message.className = 'msg err';
-          message.textContent = 'Access was not granted, so nothing was saved.';
-          return;
-        }
-        await patch((s) => ({ ...s, ...values }));
-        message.className = 'msg';
-        message.textContent = 'Saved.';
-      })
-      .catch((error: unknown) => {
-        message.className = 'msg err';
-        message.textContent = `Could not save: ${error instanceof Error ? error.message : String(error)}`;
+  const status = active ? pro.note || 'Pro is active.' : pro.key ? pro.note || 'This key has not been checked yet.' : 'You are on the free plan.';
+  const message = el('div', { class: active ? 'msg ok' : 'msg', role: 'status' }, [status]);
+  const check = el('button', { class: 'btn primary', type: 'button' }, ['Save and check']);
+  check.addEventListener('click', () => {
+    check.disabled = true;
+    message.textContent = 'Checking...';
+    void savePro({ ...pro, key: key.value, service: service.value })
+      .then(() => send({ t: 'pro-check' }))
+      .then((result) => {
+        // Saving re-renders this page; this covers the case where nothing changed.
+        check.disabled = false;
+        if (result) message.textContent = result.note || (result.plan === 'pro' ? 'Pro is active.' : 'You are on the free plan.');
       });
   });
 
+  const sites = CLASSIFIER_SITES.map((site) => SITE_NAMES[site] ?? site).join(', ');
+  const usable = serviceBase(pro) !== null;
   return section(
-    'detection',
-    'Detection services',
-    'The reference product sends audio clips and post text to its own servers to judge whether they are AI-made. This build ships no such service. If you run one, enter its address here. With an address set and the matching Pro feature on, 7 second audio clips (voice) or up to 600 characters of post text are sent to it. Nothing is sent otherwise.',
+    'pro',
+    'Real Stuff Pro',
+    'Everything above is free and runs on your device. Pro adds a second opinion from a classifier: a model trained to tell AI-made content from the real stuff, for posts that carry no label and mention no keyword.',
     [
-      el('div', { class: 'field' }, [el('label', { for: 'audio-endpoint' }, ['Audio detection endpoint']), audio]),
-      el('div', { class: 'field' }, [el('label', { for: 'text-endpoint' }, ['Text detection endpoint']), text]),
-      el('div', { class: 'field' }, [saveButton]),
-      message,
+      featureRow(featureInfo('classifier'), !active),
       el('p', { class: 'small muted' }, [
-        'Request and response formats are described in docs/CLASSIFIER_API.md. Limits: 40 requests per day and one every 30 seconds, per service.',
+        `What leaves your browser when this is on: the text of long posts (${REVIEW.minChars} characters or more, cut at ${fmt.format(REVIEW.maxChars)}) in the feeds of ${sites}, together with your licence key. Nothing else is sent: no addresses, no names, no browsing history, nothing from mail, documents or other sites. A classifier can be wrong, so anything it hides stays one click away behind a Show bar.`,
       ]),
+      el('div', { class: 'field' }, [el('label', {}, ['Licence key']), key]),
+      el('div', { class: 'field' }, [
+        el('label', {}, ['Classifier service ', el('span', { class: 'muted small' }, [BUILT_IN_SERVICE ? '(leave empty for the official one)' : '(for development: this release has no official one yet)'])]),
+        service,
+      ]),
+      el('div', { class: 'field' }, [check]),
+      message,
+      ...(pro.key && !usable ? [el('p', { class: 'small muted' }, ['Without a usable service address, nothing is sent anywhere.'])] : []),
     ],
   );
 }
@@ -307,7 +355,6 @@ async function statsSection(): Promise<HTMLElement> {
       statTile(fmt.format(stats.week), 'This week'),
       statTile(fmt.format(stats.month), 'This month'),
       statTile(fmt.format(stats.total), 'All time'),
-      statTile(`${fmt.format(stats.hoursSaved)} h`, 'Time saved (estimate)'),
     ]),
     el('div', { class: 'cols' }, [breakdown('By site', stats.byPlatform), breakdown('By type', stats.byKind, KIND_LABELS)]),
     el('div', { class: 'field' }, [reset]),
@@ -317,14 +364,15 @@ async function statsSection(): Promise<HTMLElement> {
 function dataSection(info: DataInfo | null): HTMLElement {
   if (!info) return section('data', 'Lists and sources', 'Bundled blocklists.', [el('p', { class: 'muted' }, ['Unavailable right now.'])]);
   const numbers: [string, number][] = [
-    ['Cosmetic rules', info.cosmeticRules],
-    ['Sites with rules', info.cosmeticHosts],
+    ['Rules for AI features', info.cosmeticRules],
+    ['YouTube channels', info.ytHandles],
     ['Spotify artists', info.spotifyArtists],
     ['Apple Music artists', info.appleArtists],
     ['Artist and channel names', info.artistNames],
-    ['YouTube channel ids', info.ytChannelIds],
-    ['YouTube channel handles', info.ytHandles],
-    ['AI image sites', info.imageDomains + info.imagePaths + info.imagePatterns],
+    ['YouTube music channel ids', info.ytChannelIds],
+    ['AI-assisted artists (strict)', info.assistedArtists],
+    ['AI image sites', info.imageEntries],
+    ['Mixed image sites (strict)', info.strictImageEntries],
   ];
   return section('data', 'Lists and sources', 'What is bundled with this build. All lookups happen on your device.', [
     el(
@@ -359,24 +407,39 @@ async function render(): Promise<void> {
   const state = await masterState();
   settings = state.settings;
   lists = await loadLists();
-  applyTheme(settings);
+  pro = await loadPro();
+  const stored = await chrome.storage.local.get(null);
+  sitesOff = Object.keys(stored)
+    .filter((key) => key.startsWith(SITE_OFF_PREFIX) && stored[key] === true)
+    .map((key) => key.slice(SITE_OFF_PREFIX.length))
+    .sort();
   setSwitch(master, state.on);
   dataInfoCache ??= await send({ t: 'data-info' });
 
-  // "Extra rules" only makes sense in a build that bundles a supplied rule list.
-  const hasSuppliedRules = (dataInfoCache?.suppliedRules ?? 0) > 0;
-  const free = (f: FeatureInfo) => f.tier === 'free' && (!f.extra || hasSuppliedRules);
   const scroll = window.scrollY;
+  // Keep text that is being typed when another tab changes a setting.
+  const draft = (document.querySelector('#rules textarea') as HTMLTextAreaElement | null)?.value;
+  const proDrafts = [...document.querySelectorAll<HTMLInputElement>('#pro input')].map((input) => input.value);
   app.replaceChildren(
-    planSection(),
-    featureSection('free', 'What to hide', 'Each switch covers one group of sites.', free),
-    featureSection('pro', 'Pro features', settings.plan === 'pro' ? 'Off by default. Switch on what you want.' : 'Switch the plan to Pro to use these.', (f) => f.tier === 'pro'),
+    section('core', 'What to hide', 'Each switch covers one group of sites.', group('core')),
+    section('more', 'More sites', 'Off until you switch them on.', group('more')),
+    strictnessSection(),
     listsSection(),
+    sitesSection(),
+    rulesSection(),
     scheduleSection(),
-    detectionSection(),
+    proSection(),
     await statsSection(),
     dataSection(dataInfoCache),
   );
+  const area = document.querySelector('#rules textarea') as HTMLTextAreaElement | null;
+  if (area && draft !== undefined && draft !== lists.myRules) area.value = draft;
+  // Same for a key that is half typed. After "Save and check" the saved values win.
+  const saved = [pro.key, pro.service];
+  document.querySelectorAll<HTMLInputElement>('#pro input').forEach((input, i) => {
+    const typed = proDrafts[i];
+    if (typed !== undefined && typed !== '' && typed.trim() !== saved[i]) input.value = typed;
+  });
   window.scrollTo({ top: scroll });
 }
 
@@ -389,8 +452,7 @@ chrome.storage.onChanged.addListener((changes) => {
     void refreshStats();
     return;
   }
-  // Classifier budgets and per-site switches do not appear on this page.
-  if (keys.every((key) => key.startsWith('classifier:') || key.startsWith('off:'))) return;
+  if (keys.every((key) => key.startsWith('off:page:') || key.startsWith('classifier:'))) return; // not shown here
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => void render(), 60);
 });
@@ -398,4 +460,3 @@ chrome.storage.onChanged.addListener((changes) => {
 void render().then(() => {
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 });
-

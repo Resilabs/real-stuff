@@ -1,8 +1,9 @@
 import { overrideExpired, type ScheduleOverride } from '../shared/gate';
 import type { Request, ResponseMap } from '../shared/messages';
+import { loadPro } from '../shared/pro';
 import { STORAGE_KEYS, loadSettings } from '../shared/settings';
 import { addToStats, emptyStats, normalizeStats, snapshot, type StatsData } from '../shared/stats';
-import { classifyAudio, classifyText } from './classify';
+import { checkLicence, classifyTexts } from './classify';
 import { cosmeticRulesFor, dataInfo, lookup } from './data';
 
 /* ---------------------------------- stats ---------------------------------- */
@@ -86,10 +87,10 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 async function handle(request: Request, sender: chrome.runtime.MessageSender): Promise<ResponseMap[Request['t']]> {
   switch (request.t) {
     case 'cosmetic':
-      return { rules: await cosmeticRulesFor(request.host, request.extended) };
+      return { rules: await cosmeticRulesFor(request.host) };
 
     case 'lookup':
-      return { hits: await lookup(request.kind, request.values.slice(0, 500)) };
+      return { hits: await lookup(request.kind, request.values.slice(0, 500), request.wide === true) };
 
     case 'count': {
       const stats = await getStats();
@@ -107,11 +108,11 @@ async function handle(request: Request, sender: chrome.runtime.MessageSender): P
       return { ok: true };
     }
 
-    case 'classify-text':
-      return classifyText(request.text);
-
-    case 'classify-audio':
-      return classifyAudio(request.base64, request.mime);
+    case 'page-set': {
+      const tabId = sender.tab?.id;
+      if (tabId !== undefined && sender.frameId === 0) await setTabCount(tabId, Math.max(0, Math.floor(request.n)));
+      return { ok: true };
+    }
 
     case 'stats':
       return snapshot(await getStats(), new Date());
@@ -126,6 +127,16 @@ async function handle(request: Request, sender: chrome.runtime.MessageSender): P
 
     case 'data-info':
       return dataInfo();
+
+    case 'classify':
+      // Only content scripts ask for this, and only in the top frame of a tab.
+      if (sender.tab === undefined || sender.frameId !== 0) return { scores: request.texts.map(() => null) };
+      return { scores: await classifyTexts(request.texts.slice(0, 32)) };
+
+    case 'pro-check':
+      // Only the extension's own pages may start a licence check.
+      if (!(sender.url ?? '').startsWith(chrome.runtime.getURL(''))) return loadPro();
+      return checkLicence();
   }
 }
 
@@ -134,7 +145,7 @@ chrome.runtime.onMessage.addListener((request: Request, sender, respond) => {
   handle(request, sender)
     .then(respond)
     .catch((error) => {
-      console.debug('[aif] request failed', request.t, error);
+      console.debug('[rs] request failed', request.t, error);
       respond(null);
     });
   return true; // keep the channel open for the async reply
@@ -159,13 +170,27 @@ async function tidyOverride(): Promise<void> {
   }
 }
 
+/* ---------------------------------- licence -------------------------------- */
+
+const LICENCE_ALARM = 'licence-check';
+
+/** Twice a day, confirm that a saved Pro key is still good. Without a key nothing is sent. */
+async function recheckLicence(): Promise<void> {
+  const pro = await loadPro();
+  if (pro.key) await checkLicence();
+}
+
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === SCHEDULE_ALARM) void tidyOverride();
+  if (alarm.name === LICENCE_ALARM) void recheckLicence();
 });
 
 function ensureAlarm(): void {
   void chrome.alarms.get(SCHEDULE_ALARM).then((existing) => {
     if (!existing) void chrome.alarms.create(SCHEDULE_ALARM, { periodInMinutes: 1 });
+  });
+  void chrome.alarms.get(LICENCE_ALARM).then((existing) => {
+    if (!existing) void chrome.alarms.create(LICENCE_ALARM, { delayInMinutes: 5, periodInMinutes: 720 });
   });
 }
 

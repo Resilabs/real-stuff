@@ -50,6 +50,8 @@ export function redditModule(ctx: PageContext): void {
       text: postText,
       key: (post) => post.querySelector('a[href*="/comments/"]')?.getAttribute('href') ?? '',
       decide: (_post, text) => ctx.judge(text),
+      // Pro: the body of a text post, when the feed shows it.
+      ...(onSearch() ? {} : { review: (post: Element) => rawText(post.querySelector('[slot="text-body"]')) }),
     });
     if (!onSearch()) {
       ctx.filter({

@@ -1,8 +1,8 @@
 import type { OffReason } from '../shared/gate';
 import { featureInfo } from '../shared/features';
-import type { PageInfo } from '../shared/messages';
+import type { PageInfo, PageReport } from '../shared/messages';
 import { STORAGE_KEYS } from '../shared/settings';
-import { applyTheme, fmt, masterState, send, setMaster, setSwitch } from './common';
+import { fmt, masterState, send, setMaster, setSwitch } from './common';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -36,11 +36,9 @@ function explain(reason: OffReason | null, info: PageInfo): string {
     case 'page-off':
       return 'You switched filtering off for this page.';
     case 'excluded-host':
-      return 'This site is on the built-in exclusion list (AI tools, work apps and similar), so nothing is hidden here.';
+      return 'Real Stuff stands down here by itself (AI tools, work apps, private networks and similar), so nothing is hidden.';
     case 'news-site':
-      return 'News sites are skipped unless "AI-related stories on news sites" (Pro) is on.';
-    case 'plan':
-      return `"${featureInfo(info.feature).title}" is a Pro feature.`;
+      return 'News sites are skipped unless "AI-related stories on news sites" is switched on in Settings.';
     case 'feature-off':
       return `"${featureInfo(info.feature).title}" is switched off in Settings.`;
     default:
@@ -49,8 +47,7 @@ function explain(reason: OffReason | null, info: PageInfo): string {
 }
 
 async function render(): Promise<void> {
-  const { settings, on } = await masterState();
-  applyTheme(settings);
+  const { on } = await masterState();
   setSwitch(master, on);
 
   const stats = await send({ t: 'stats' });
@@ -106,6 +103,33 @@ pageSwitch.addEventListener('click', () => {
   const key = STORAGE_KEYS.pageOff(page.host, page.path);
   if (pageSwitch.getAttribute('aria-checked') === 'true') void chrome.storage.local.set({ [key]: true });
   else void chrome.storage.local.remove(key);
+});
+
+// A plain-text account of what matched on this page, for checking selectors against the live site.
+const copyButton = $<HTMLButtonElement>('copy-report');
+copyButton.addEventListener('click', () => {
+  void (async () => {
+    let text = 'No report: Real Stuff cannot run on this page.';
+    try {
+      if (tabId !== undefined) {
+        const report = (await chrome.tabs.sendMessage(tabId, { t: 'page-report' }, { frameId: 0 })) as PageReport | undefined;
+        if (report) text = JSON.stringify(report, null, 2);
+      }
+    } catch {
+      /* keep the fallback text */
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      copyButton.textContent = 'Copied';
+      copyButton.classList.add('done');
+    } catch {
+      copyButton.textContent = 'Copy failed';
+    }
+    setTimeout(() => {
+      copyButton.textContent = 'Copy page report';
+      copyButton.classList.remove('done');
+    }, 1600);
+  })();
 });
 
 $('open-settings').addEventListener('click', () => void chrome.runtime.openOptionsPage());

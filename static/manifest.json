@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_appName__",
-  "short_name": "AI Filter",
+  "short_name": "Real Stuff",
   "description": "__MSG_appDescription__",
   "version": "0.0.0",
   "default_locale": "en",
@@ -29,7 +29,6 @@
     "type": "module"
   },
   "permissions": ["storage", "alarms"],
-  "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
   "content_scripts": [
     {
       "matches": ["http://*/*", "https://*/*"],

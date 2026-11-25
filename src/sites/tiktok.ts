@@ -1,4 +1,3 @@
-import { VoiceSampler } from '../classify/voice';
 import type { PageContext } from '../engine/context';
 import { queryAll, rawText } from '../engine/dom';
 import { showOverlay } from '../engine/overlay';
@@ -39,7 +38,6 @@ function skipFrom(article: Element | null): void {
 
 export function tiktokModule(ctx: PageContext): void {
   const warned = new WeakSet<Element>();
-  const voice = new VoiceSampler(ctx, { every: 3, minDurationSec: 45, requireSound: true, delayMs: 5000 });
 
   const warn = (holder: Element, message: string, article: Element | null) => {
     if (warned.has(holder)) return;
@@ -68,20 +66,7 @@ export function tiktokModule(ctx: PageContext): void {
     for (const holder of holders) {
       if (warned.has(holder)) continue;
       const message = whyFlagged(ctx, holder);
-      if (message) {
-        warn(holder, message, onVideoPage ? null : holder);
-        continue;
-      }
-      const video = holder.querySelector('video');
-      if (video && voice.enabled) {
-        const key = video.currentSrc || video.src || holder.id || location.pathname;
-        voice.consider(
-          video,
-          key,
-          () => video.isConnected && !video.paused,
-          () => warn(holder, "This video's audio was flagged as AI-generated.", onVideoPage ? null : holder),
-        );
-      }
+      if (message) warn(holder, message, onVideoPage ? null : holder);
     }
   });
 }

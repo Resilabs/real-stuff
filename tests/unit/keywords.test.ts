@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { compileCustomKeywords, judgeText, matchesAiTerms, type TextRules } from '../../src/detect/keywords';
+import { compileAllowPhrases, compileCustomKeywords, judgeText, matchesAiTerms, type TextRules } from '../../src/detect/keywords';
 
-const rules = (patch: Partial<TextRules> = {}): TextRules => ({ skipBuiltIn: false, skipCustom: false, custom: null, ...patch });
+const rules = (patch: Partial<TextRules> = {}): TextRules => ({
+  skipBuiltIn: false,
+  skipCustom: false,
+  custom: null,
+  mode: 'strict',
+  allow: null,
+  ...patch,
+});
 
 describe('built-in AI terms', () => {
   it.each([
@@ -43,7 +50,7 @@ describe('built-in AI terms', () => {
     expect(matchesAiTerms(text)).toBe(false);
   });
 
-  it('keeps the known false positives of a plain topic filter (documented in docs/PARITY.md)', () => {
+  it('in strict mode, counts names that are also ordinary words', () => {
     expect(matchesAiTerms('Claude Monet at the museum')).toBe(true);
     expect(matchesAiTerms('Gemini horoscope')).toBe(true);
     expect(matchesAiTerms('The bard of Avon')).toBe(true);
@@ -83,5 +90,53 @@ describe('judgeText', () => {
     expect(judgeText('new ai model', rules({ skipBuiltIn: true, custom }))).toBeNull();
     expect(judgeText('crypto and ai', rules({ skipBuiltIn: true, custom }))).toBe('custom-keyword');
     expect(judgeText('crypto prices', rules({ skipCustom: true, custom }))).toBeNull();
+  });
+});
+
+describe('balanced mode', () => {
+  it.each([
+    'Claude Monet at the museum',
+    'Gemini horoscope for today',
+    'The bard of Avon',
+    'A llama at the petting zoo',
+    'Jasper National Park trails',
+    'My copilot on the road trip',
+    'Sora no Otoshimono season 2 review', // a number that belongs to something else
+  ])('leaves %j alone', (text) => {
+    expect(matchesAiTerms(text, 'balanced')).toBe(false);
+  });
+
+  it.each([
+    'Claude 3.5 writes code',
+    'Llama-3 benchmarks',
+    'Sora 2 is out',
+    'Gemini vs Claude: which is better',
+    'I asked ChatGPT and Gemini',
+    'New AI model released',
+    'OpenAI announces Sora',
+  ])('still matches %j', (text) => {
+    expect(matchesAiTerms(text, 'balanced')).toBe(true);
+  });
+
+  it('is what judgeText uses when asked', () => {
+    expect(judgeText('Claude Monet at the museum', rules({ mode: 'balanced' }))).toBeNull();
+    expect(judgeText('Claude Monet at the museum', rules({ mode: 'strict' }))).toBe('keyword');
+  });
+});
+
+describe('allow phrases', () => {
+  const allow = compileAllowPhrases(['Claude Monet', 'AI Weiwei']);
+
+  it('blanks out the phrase before matching', () => {
+    expect(judgeText('Claude Monet at the museum', rules({ allow }))).toBeNull();
+    expect(judgeText('ai   weiwei retrospective', rules({ allow }))).toBeNull();
+  });
+
+  it('does not excuse other AI terms in the same text', () => {
+    expect(judgeText('Claude Monet, reimagined by ChatGPT', rules({ allow }))).toBe('keyword');
+  });
+
+  it('is null for an empty list', () => {
+    expect(compileAllowPhrases([])).toBeNull();
   });
 });

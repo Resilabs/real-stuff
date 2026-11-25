@@ -1,6 +1,7 @@
 import { FEATURES, featureInfo, type FeatureKey } from './features';
 
-export type Plan = 'free' | 'pro';
+/** How the built-in terms are matched. Balanced avoids names that are also ordinary words. */
+export type KeywordMode = 'balanced' | 'strict';
 
 /** One day of the blocking schedule. Times are minutes after local midnight. */
 export interface DaySchedule {
@@ -17,12 +18,11 @@ export type Schedule = DaySchedule[];
 /** Small, synced across the user's browsers (chrome.storage.sync, key "settings"). */
 export interface Settings {
   enabled: boolean;
-  plan: Plan;
   features: Partial<Record<FeatureKey, boolean>>;
   schedule: Schedule;
-  /** Endpoints for the optional remote classifiers. Empty string means "not configured". */
-  audioEndpoint: string;
-  textEndpoint: string;
+  keywordMode: KeywordMode;
+  /** On sites without a dedicated module, leave a "Show" bar where an entry was hidden. */
+  placeholders: boolean;
 }
 
 /** Larger, per-device (chrome.storage.local, key "lists"). */
@@ -30,6 +30,10 @@ export interface UserLists {
   keywords: string[];
   ytBlocked: string[];
   ytAllowed: string[];
+  /** Phrases that never count as an AI mention ("Claude Monet"). */
+  allowPhrases: string[];
+  /** Cosmetic rules written or pasted by the user, one per line. */
+  myRules: string;
 }
 
 export const LIMITS = {
@@ -37,6 +41,9 @@ export const LIMITS = {
   keywordLength: 20,
   channels: 200,
   channelLength: 50,
+  allowPhrases: 50,
+  allowPhraseLength: 40,
+  myRulesLength: 20_000,
 } as const;
 
 export function allDaySchedule(): Schedule {
@@ -47,14 +54,13 @@ export const DEFAULT_SCHEDULE: Schedule = allDaySchedule();
 
 export const DEFAULT_SETTINGS: Settings = {
   enabled: true,
-  plan: 'free',
   features: {},
   schedule: DEFAULT_SCHEDULE,
-  audioEndpoint: '',
-  textEndpoint: '',
+  keywordMode: 'balanced',
+  placeholders: true,
 };
 
-export const DEFAULT_LISTS: UserLists = { keywords: [], ytBlocked: [], ytAllowed: [] };
+export const DEFAULT_LISTS: UserLists = { keywords: [], ytBlocked: [], ytAllowed: [], allowPhrases: [], myRules: '' };
 
 export const STORAGE_KEYS = {
   settings: 'settings',
@@ -77,11 +83,10 @@ export function normalizeSettings(raw: unknown): Settings {
   const schedule = normalizeSchedule(input.schedule);
   return {
     enabled: input.enabled !== false,
-    plan: input.plan === 'pro' ? 'pro' : 'free',
     features,
     schedule,
-    audioEndpoint: typeof input.audioEndpoint === 'string' ? input.audioEndpoint.trim() : '',
-    textEndpoint: typeof input.textEndpoint === 'string' ? input.textEndpoint.trim() : '',
+    keywordMode: input.keywordMode === 'strict' ? 'strict' : 'balanced',
+    placeholders: input.placeholders !== false,
   };
 }
 
@@ -91,6 +96,8 @@ export function normalizeLists(raw: unknown): UserLists {
     keywords: cleanList(input.keywords, LIMITS.keywords, LIMITS.keywordLength),
     ytBlocked: cleanList(input.ytBlocked, LIMITS.channels, LIMITS.channelLength),
     ytAllowed: cleanList(input.ytAllowed, LIMITS.channels, LIMITS.channelLength),
+    allowPhrases: cleanList(input.allowPhrases, LIMITS.allowPhrases, LIMITS.allowPhraseLength),
+    myRules: typeof input.myRules === 'string' ? input.myRules.slice(0, LIMITS.myRulesLength) : '',
   };
 }
 
@@ -128,7 +135,7 @@ function clamp(n: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, n));
 }
 
-/** The raw toggle state, ignoring plan. */
+/** Whether a switch is on, falling back to its default. */
 export function featureToggled(settings: Settings, key: FeatureKey): boolean {
   const explicit = settings.features[key];
   return typeof explicit === 'boolean' ? explicit : featureInfo(key).defaultOn;
