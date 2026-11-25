@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>AI Filter</title>
+    <link rel="stylesheet" href="ui.css" />
+  </head>
+  <body class="popup">
+    <header>
+      <img src="icons/icon48.png" alt="" />
+      <h1>AI Filter</h1>
+      <button id="master" class="switch" role="switch" aria-checked="false" aria-label="Filtering on or off"></button>
+    </header>
+    <div class="count">
+      <div id="page-count" class="big num">0</div>
+      <div id="page-label" class="label muted">hidden on this page</div>
+      <div class="totals small muted">
+        <span>Today <b id="today" class="num">0</b></span>
+        <span>All time <b id="total" class="num">0</b></span>
+      </div>
+    </div>
+    <div class="site" id="site">
+      <div id="host" class="host"></div>
+      <div class="row">
+        <span>Filter this site</span>
+        <button id="site-switch" class="switch" role="switch" aria-checked="false" aria-label="Filter this site"></button>
+      </div>
+      <div class="row">
+        <span>Filter this page</span>
+        <button id="page-switch" class="switch" role="switch" aria-checked="false" aria-label="Filter this page"></button>
+      </div>
+      <div id="note" class="note" hidden></div>
+    </div>
+    <footer>
+      <button id="open-settings" type="button">Settings</button>
+      <button id="open-stats" type="button">Statistics</button>
+    </footer>
+    <script src="popup.js"></script>
+  </body>
+</html>

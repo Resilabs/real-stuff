@@ -1,0 +1,41 @@
+{
+  "$comment": "Upstream data sources. `npm run data` imports every source with \"enabled\": true. Sources whose licence restricts use are disabled by default; opt in per run with `npm run data -- --with <id>` after reading docs/OPEN_QUESTIONS.md. Cosmetic rule lists are not fetched automatically: see `--rules` in scripts/import-data.ts.",
+  "sources": [
+    {
+      "id": "laylavish",
+      "name": "uBlockOrigin & uBlacklist Huge AI Blocklist",
+      "repo": "https://github.com/laylavish/uBlockOrigin-HUGE-AI-Blocklist",
+      "license": "CC0-1.0",
+      "commercialUse": true,
+      "enabled": true,
+      "provides": "Hosts, paths and URL patterns of sites that publish AI-generated images"
+    },
+    {
+      "id": "cennoxx",
+      "name": "spotify-ai-blocker",
+      "repo": "https://github.com/CennoxX/spotify-ai-blocker",
+      "license": "MIT",
+      "commercialUse": true,
+      "enabled": true,
+      "provides": "Spotify artist ids and names of AI music projects"
+    },
+    {
+      "id": "souloverai",
+      "name": "Soul Over AI",
+      "repo": "https://github.com/xoundbyte/soul-over-ai",
+      "license": "CC-BY-4.0",
+      "commercialUse": true,
+      "enabled": true,
+      "provides": "Spotify, Apple Music and YouTube ids of AI-generated and AI-assisted music projects"
+    },
+    {
+      "id": "aislist",
+      "name": "AiSList",
+      "repo": "https://github.com/Override92/AiSList",
+      "license": "CC-BY-NC-4.0",
+      "commercialUse": false,
+      "enabled": false,
+      "provides": "YouTube channel handles confirmed to publish AI-generated content"
+    }
+  ]
+}

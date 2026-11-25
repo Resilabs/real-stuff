@@ -1,0 +1,10 @@
+{
+  "appName": {
+    "message": "AI Filter",
+    "description": "Extension name. Placeholder: see docs/OPEN_QUESTIONS.md."
+  },
+  "appDescription": {
+    "message": "Hides AI answers, AI features and AI-generated content across search, video, social and music sites.",
+    "description": "Extension description shown in the browser's extension list."
+  }
+}

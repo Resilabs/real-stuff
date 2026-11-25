@@ -1,0 +1,207 @@
+! Project rules: cosmetic filters maintained in this repository.
+! Syntax: the uBlock Origin subset documented in src/shared/cosmetic-syntax.ts.
+! Each rule hides one AI feature on a site the extension covers. Detection that
+! needs logic (labels, lists, text) lives in src/sites/ instead.
+! One rule per line; lines starting with "!" are comments.
+
+! ============================== Search engines ==============================
+
+! --- Google: AI Overviews, AI Mode and "People also ask" answers need logic and
+!     live in src/sites/search.ts. Only static entry points are listed here.
+www.google.*##button[aria-label="New thread"]
+
+! --- Bing: generated answers, Copilot entry points, image creator shortcuts
+bing.com###rd_card_gen_ml_container
+bing.com##li.b_ans.b_top:has(.rd_summary_info):not(:has(form[role="search"]))
+bing.com##.b_ans.b_top.b_topborder:not(:has(form[role="search"]))
+bing.com###RichDeveloperGutterWidgetContainer:not(:has(form[role="search"]))
+bing.com#?#.rd_gtrtb_nav_item:has-text(AI Generated)
+bing.com###ca_main:not(:has(form[role="search"]))
+bing.com##div.qna-aggr-genItems
+bing.com##.b_qnacdxcont
+bing.com###copans_container
+bing.com###b_bop_cs_sb_place
+bing.com###b-scopeListItem-copilotsearch
+bing.com###b-scopeListItem-conv
+bing.com###imgcrtr_key
+bing.com###imginspn_key
+bing.com##a#bic
+bing.com##a#bvc
+bing.com###btc
+bing.com##a[href^="/chat"]
+
+! --- DuckDuckGo: Search Assist and Duck.ai entry points
+duckduckgo.com##[data-testid="aichat-button"]
+duckduckgo.com##[data-testid="ai-toggle-integrated"]
+duckduckgo.com##[class*="search-input_duckAiSubmitWrapper"]
+duckduckgo.com##label:has(span[title="Duck.ai"])
+duckduckgo.com##div[data-react-module-id="wikinlp"]
+duckduckgo.com#?#li span:has-text(/^(Search Assist|Duck\.ai)$/):upward(li)
+
+! --- Brave Search: answer box and "ask" buttons
+search.brave.com###llm-snippet
+search.brave.com###submit-llm-button
+search.brave.com##button[class*="ask-button" i]
+
+! --- Ecosia: AI search entry points
+ecosia.org##:is(div, a, button)[class*="ai-search" i]
+ecosia.org##:is(div, a, button):is([data-test-id*="ai-search" i], [data-test-id*="ai_search" i], [data-testid*="ai-search" i], [data-testid*="ai_search" i])
+
+! --- Yahoo: Scout assistant and generated summaries
+yahoo.com##div[class*="sb-scout-wrap"]
+yahoo.com##div[class*="scoutNav"]
+yahoo.com##div[class*="genAiSum"]
+yahoo.com##div[class*="AlsoTry_M"]
+yahoo.com##ol[class*="searchRightBottom"]
+yahoo.com##ol[class*="searchCenterFooter"]
+yahoo.com##button[aria-label="Search with Yahoo Scout"]
+
+! ================================== YouTube ==================================
+
+! "Ask" assistant entry points
+www.youtube.com,m.youtube.com##button[aria-label="Ask"]
+www.youtube.com,m.youtube.com##.you-chat-entrypoint-button
+www.youtube.com,m.youtube.com##.ytVideoDescriptionYouchatSectionViewModelHost
+! AI Mode chip in the filter bar
+www.youtube.com,m.youtube.com##yt-chip-cloud-chip-renderer[chip-style="STYLE_AI_MODE_CHIP"]
+! "Ask YouTube" button beside the search box, by interface language
+www.youtube.com##button:is([aria-label="Ask YouTube"], [aria-label="YouTube fragen"], [aria-label="Preguntar a YouTube"], [aria-label="Pregunta a YouTube"], [aria-label="Demander à YouTube"], [aria-label="Chiedi a YouTube"], [aria-label="YouTube vragen"], [aria-label="Vraag YouTube"], [aria-label="Perguntar ao YouTube"], [aria-label="Pergunte ao YouTube"], [aria-label="Zapytaj YouTube"], [aria-label="Fråga YouTube"], [aria-label="Spørg YouTube"], [aria-label="Spør YouTube"], [aria-label="Kysy YouTube"])
+
+! ===================================== X =====================================
+
+! Grok entry points: navigation link, side drawer, per-post actions, composer helpers
+x.com,twitter.com##a[aria-label="Grok"]
+x.com,twitter.com##div[data-testid="GrokDrawer"]
+x.com,twitter.com##button[aria-label="Grok actions"]
+x.com,twitter.com##button[aria-label="Enhance your post with Grok"]
+x.com,twitter.com##button[data-testid="grokImgGen"]
+
+! ================================== Reddit ==================================
+
+! "Answers" previews in search results and beside posts, with the rule line under them
+reddit.com##div[class*="search-answers-preview-section"]
+reddit.com##div[class*="search-answers-preview-section"] + hr
+reddit.com##aside#answers-suggested-queries-pdp
+reddit.com##aside#answers-suggested-queries-pdp + hr
+
+! =================================== IMDb ===================================
+
+imdb.com##div[data-testid="ai-review-summary"]
+
+! ============================== Amazon and eBay ==============================
+
+! Review summaries written by AI, and the Rufus assistant
+amazon.*##div[data-csa-c-slot-id="cr-product-insights-detail-page"]
+amazon.*##div[data-hook="cr-insights-widget"]
+amazon.*###nav-rufus-disco
+amazon.*###dpx-nice-widget-container
+amazon.*###dpx-rex-nice-widget-container
+amazon.*###rufus-ask-rufus-tooltip
+! "What to know" style AI summaries on listings
+ebay.*##[data-testid="x-wtb-signals"]
+
+! =============================== Microsoft 365 ===============================
+
+! Copilot entry points in Office on the web, Outlook, SharePoint and OneDrive
+office365.com,cloud.microsoft,sharepoint.com,live.com,static.microsoft,microsoft.com##div[data-app-section="CopilotDabRibbon"]
+office365.com,cloud.microsoft,sharepoint.com,live.com,static.microsoft,microsoft.com##div.ecmaX
+office365.com,cloud.microsoft,sharepoint.com,live.com,static.microsoft,microsoft.com##div[aria-label="Copilot"]
+office365.com,cloud.microsoft,sharepoint.com,live.com,static.microsoft,microsoft.com###CopilotCommandCenterButton
+office365.com,cloud.microsoft,sharepoint.com,live.com,static.microsoft,microsoft.com###CopilotDABContainer
+office365.com,cloud.microsoft,sharepoint.com,live.com,static.microsoft,microsoft.com##div[class*="fai-CopilotProvider"]
+office365.com,cloud.microsoft,sharepoint.com,live.com,static.microsoft,microsoft.com##div[class*="DBn2N"]
+office365.com,cloud.microsoft,sharepoint.com,live.com,static.microsoft,microsoft.com###DABCopilot-group
+office365.com,cloud.microsoft,sharepoint.com,live.com,static.microsoft,microsoft.com##div:has(> #O365_AppTile_Microsoft365Tile)
+office365.com,cloud.microsoft,sharepoint.com,live.com,static.microsoft,microsoft.com#?#button:has-text(/copilot/i)
+
+! ============================ Gmail and Workspace ============================
+
+! Gmail: Gemini side panel button, "Help me write", summary cards, promos
+mail.google.com##[data-idom-class="XyWBof"]
+mail.google.com##[aria-label="Ask Gemini"]
+mail.google.com###gsc-gab-17
+mail.google.com##[aria-label="Studio"]
+mail.google.com##[jscontroller="EdTKdf"]
+mail.google.com##[command="sdt"]
+mail.google.com##[aria-label="Help me write (Alt + H)"]
+mail.google.com##[data-tooltip="Help me write (Alt + H)"]
+mail.google.com##div[data-container-id*="kopisummary"]
+mail.google.com##div[data-promo-type]
+
+! workspace.google.com: Gemini promo banners and the AI search trigger
+workspace.google.com##dialog[class*="TemplatePromoBanner_gemini"]
+workspace.google.com##[role="dialog"][class*="TemplatePromoBanner_gemini"]
+workspace.google.com##[class*="AiSearchTrigger_searchTriggerButton"]
+
+! Docs, Sheets, Slides, Vids and Drive: Gemini buttons and generative building blocks
+docs.google.com,drive.google.com###WWNEkf
+docs.google.com,drive.google.com###ucc-70
+docs.google.com,drive.google.com###docs-sidekick-gen-ai-promo-button-container
+docs.google.com,drive.google.com###feedback-sentiment-plus-classification-building-block
+docs.google.com,drive.google.com###expense-classification-building-block
+docs.google.com,drive.google.com###ad-generation-building-block
+docs.google.com,drive.google.com###email-generation-building-block
+docs.google.com,drive.google.com###call-summary-building-block
+docs.google.com,drive.google.com###content-library-rail-image-synthesis-element
+docs.google.com,drive.google.com###content-library-rail-convert-to-video-element
+docs.google.com,drive.google.com###content-library-rail-video-generation-element
+docs.google.com,drive.google.com###content-library-rail-avatars-element
+docs.google.com,drive.google.com###content-library-rail-voiceovers-element
+docs.google.com,drive.google.com##div[role="button"][aria-label="Ask Gemini"]
+docs.google.com,drive.google.com##.building-blocks-promo-container
+drive.google.com##button[aria-label="Create an audio overview"]
+drive.google.com##button[aria-label="Ask Gemini"]
+drive.google.com##div.lrHmSe
+
+! Google Maps: "Ask Gemini" entry points
+www.google.*,maps.google.com##button[jsaction*="settings.askGemini"]
+www.google.*,maps.google.com##div[aria-label="Available search options for this area"]
+
+! ================================= PDF tools =================================
+
+ilovepdf.com##div[data-category="intelligence"]
+ilovepdf.com##div[data-filter="intelligence"]
+
+foxit.com##button.ai.tab-control
+foxit.com##button[aria-label="WorkSpace"]
+foxit.com##button.quick-tools-card.aiWorkSpace
+foxit.com##button.quick-tools-card.aiChat
+foxit.com##button.quick-tools-card.aiRead
+foxit.com##button.quick-tools-card.aiBookmark
+foxit.com##button[aria-label="Translate Document"]
+foxit.com##button[aria-label="Support Center"]
+foxit.com##div[aria-label="AI Chat"]
+
+xodo.com##div#app-side-bar-operation-link-ask_pdf
+xodo.com##p[title="ASK PDF"]
+
+gonitro.com##[data-testid="documentAssistant"]
+gonitro.com##[data-testid="documentAssistant-toggle-button"]
+gonitro.com##[data-testid="extractForms"]
+gonitro.com##[data-testid="extractTables"]
+gonitro.com##[data-testid="discover-card-smart-redact"]
+gonitro.com##div[aria-label="Converse with Nina from Nitro, AI Agent"]
+gonitro.com##iframe#q-messenger-frame
+gonitro.com##button[aria-label="Ask Nina from Nitro"]
+gonitro.com##slot[name="start-guard"]
+
+! Adobe Acrobat on the web (src/sites/pdf.ts applies the same list inside shadow roots)
+acrobat.adobe.com##div[data-test-id="readAloudStart"]
+acrobat.adobe.com##div[data-test-id="assistant"]
+acrobat.adobe.com##div[data-testid="skinny-rail-button-verb-outline"]
+acrobat.adobe.com##[data-test-id="verb-tile-verb-doc-podcast-button"]
+acrobat.adobe.com##[data-test-id="verb-tile-verb-knowledge-workspace-button"]
+acrobat.adobe.com##[data-test-id="verb-tile-verb-creation-button"]
+acrobat.adobe.com##[data-test-id="verb-tile-verb-qanda-button"]
+acrobat.adobe.com##[data-test-id="verb-tile-verb-outline-button"]
+acrobat.adobe.com##[data-test-id="dp-stylize-pdf"]
+acrobat.adobe.com##[data-test-id="file-type-express-radio"]
+acrobat.adobe.com##[data-testid="podcast-option-convo"]
+acrobat.adobe.com##[data-testid="auto-summary-card"]
+acrobat.adobe.com##[data-testid="genai-assistant-button"]
+acrobat.adobe.com##[data-testid="Open generative summary"]
+acrobat.adobe.com##[data-testid="Open AI Assistant"]
+acrobat.adobe.com##[data-testid="ai-assistant-accordion"]
+acrobat.adobe.com##[class*="GenAIAutoSummaryProgress_"]
+acrobat.adobe.com##[class*="GenAIAutoSummary_"]
+acrobat.adobe.com##[data-testid="bottom-bar-wrapper"]
