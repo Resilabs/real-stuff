@@ -68,7 +68,11 @@ Requires Node 22 or newer.
     npm install
     npm run build        # writes dist/
     npm run check        # type check, tests, build
-    npm run test:e2e     # real Chrome against local fixtures (needs openssl and Chrome; set CHROME_PATH if it is not /usr/bin/google-chrome)
+    npm run test:e2e     # real Chrome against local fixtures (needs openssl and Chrome for Testing; point CHROME_PATH at it)
+
+The browser run needs Chrome for Testing (`npx @puppeteer/browsers install
+chrome@stable`), because current releases of regular Chrome ignore the
+command-line flag that loads an unpacked extension.
 
 Then open `chrome://extensions`, turn on Developer mode, choose "Load
 unpacked" and pick `dist/`. `npm run zip` makes an archive for a store upload.
