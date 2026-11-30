@@ -30,7 +30,7 @@
       ]
     },
     {
-      "source": "/(.*)\\.(png|css)",
+      "source": "/(.*)\\.png",
       "headers": [
         {
           "key": "Cache-Control",
