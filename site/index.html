@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Real Stuff: hide AI answers and AI slop</title>
+    <meta name="description" content="Real Stuff is a free, open-source browser extension that hides AI answers, built-in AI assistants and AI-made content on the sites you use every day." />
+    <link rel="icon" href="icon.png" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <a class="brand" href="./"><img src="icon.png" alt="" />Real Stuff</a>
+        <nav>
+          <a href="#hides">What it hides</a>
+          <a href="#how">How it decides</a>
+          <a href="privacy.html">Privacy</a>
+        </nav>
+      </header>
+
+      <main>
+        <div class="hero">
+          <h1>Hide the AI slop. Keep the <em>real stuff</em>.</h1>
+          <p>
+            Real Stuff is a free, open-source browser extension that hides AI answers, built-in AI assistants and AI-made
+            content on the sites you use every day.
+          </p>
+          <!-- Replace href with the Chrome Web Store address and remove aria-disabled and the note once the listing is live. -->
+          <a class="cta" href="#" aria-disabled="true">Add to Chrome</a>
+          <span class="note">Coming soon to the Chrome Web Store.</span>
+        </div>
+
+        <section id="hides">
+          <h2>What it hides</h2>
+          <p class="lead">One switch per group of sites. Everything applies at once, without reloading the page, and anything hidden can be shown again.</p>
+          <div class="grid">
+            <div class="card">
+              <h3>Search</h3>
+              <p>AI Overviews, AI Mode and assistant answers on Google, Bing, DuckDuckGo, Brave, Ecosia and Yahoo. Image results from known AI image sites.</p>
+            </div>
+            <div class="card">
+              <h3>Video</h3>
+              <p>Videos from listed AI channels, AI summaries and Ask buttons on YouTube and TikTok. A warning on videos that are labelled or tagged as AI.</p>
+            </div>
+            <div class="card">
+              <h3>Social</h3>
+              <p>Posts that carry the platform's AI label or AI hashtags on X, Instagram, Facebook, Threads, Reddit and Pinterest. Grok and Reddit Answers.</p>
+            </div>
+            <div class="card">
+              <h3>Music</h3>
+              <p>Listed AI artists on Spotify, YouTube Music, SoundCloud and Apple Music. Their tracks are skipped.</p>
+            </div>
+            <div class="card">
+              <h3>Everywhere else</h3>
+              <p>Embedded AI chat widgets, and list entries that mention AI, tucked behind a bar with a Show button.</p>
+            </div>
+            <div class="card">
+              <h3>Work and shopping</h3>
+              <p>Gemini in Gmail and Docs, Copilot in Microsoft 365, AI assistants in PDF tools, AI summaries on Amazon and eBay.</p>
+              <span class="tag">Off until you switch it on</span>
+            </div>
+          </div>
+        </section>
+
+        <section id="how">
+          <h2>How it decides</h2>
+          <p class="lead">No guessing about who wrote what. Real Stuff works from signals you can check.</p>
+          <ul class="plain">
+            <li><strong>Labels.</strong> The AI labels that platforms put on posts, videos and pins.</li>
+            <li><strong>Lists.</strong> Open, community-maintained lists of AI channels, artists and image sites, each credited.</li>
+            <li><strong>Keywords.</strong> A topic filter for posts that mention AI. Balanced mode skips names that are also ordinary words, such as Claude or Gemini. It stands down when you search for an AI topic yourself.</li>
+            <li><strong>Your rules.</strong> Your own keywords, channels, sites to leave alone, and rules of your own.</li>
+          </ul>
+        </section>
+
+        <section id="private">
+          <h2>Private by design</h2>
+          <p class="lead">Nothing leaves your browser. There is no account, no analytics and no remote configuration.</p>
+          <ul class="plain">
+            <li>Two permissions: storage, for your settings, and alarms, for the optional schedule.</li>
+            <li>The blocklists ship inside the extension and are looked up on your device.</li>
+            <li>The code is open source under the GPL, version 3 or later.</li>
+          </ul>
+        </section>
+      </main>
+
+      <footer>
+        <a href="privacy.html">Privacy policy</a>
+        <a href="https://github.com/resilabs/real-stuff">Source code</a>
+        <span>Published by Resilabs.</span>
+      </footer>
+    </div>
+  </body>
+</html>

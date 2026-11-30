@@ -1,7 +1,10 @@
 // End-to-end check in a real browser.
 //   npm run build && npm run test:e2e
-// Loads dist/ into Chrome, maps every hostname to a local HTTPS fixture server,
-// and checks that the extension hides what it should on each kind of site.
+// Maps every hostname to a local HTTPS fixture server and runs Chrome twice:
+// first with dist/, the public build, to prove that it has no Pro; then with
+// the same code built with Pro, to check what the extension hides on each kind
+// of site and the whole Pro path.
+//   npm run store:shots   also writes the store screenshots and promo tile to store/
 import puppeteer from 'puppeteer-core';
 import https from 'node:https';
 import { execFileSync } from 'node:child_process';
@@ -20,6 +23,10 @@ const shots = path.join(root, '.cache', 'e2e');
 const chromePath = process.env.CHROME_PATH ?? '/usr/bin/google-chrome';
 if (!existsSync(path.join(dist, 'manifest.json'))) throw new Error('dist/ is missing. Run "npm run build" first.');
 mkdirSync(shots, { recursive: true });
+const proDist = path.join(shots, 'ext-pro');
+execFileSync(process.execPath, [path.join(root, 'build.mjs'), '--pro', '--out', proDist], { stdio: 'ignore' });
+const storeShots = process.argv.includes('--store-shots');
+const storeDir = path.join(root, 'store');
 
 /* ------------------------- local HTTPS fixture server ------------------------ */
 
@@ -41,10 +48,12 @@ const realHandle = String(ytHandles.ytHandles).split('\n').find((handle) => /^[a
 // The Pro classifier service, with a test double for an engine, on its own host name.
 const CLASSIFIER_HOST = 'classifier.realstuff.test';
 const classifier = createClassifierHandler({ engine: mock, keys: ['e2e-key'], engineName: 'mock' });
+let classifierHits = 0; // every request to that host, of any kind
 
 const server = https.createServer({ key: readFileSync(keyFile), cert }, (req, res) => {
   const host = (req.headers.host ?? '').split(':')[0];
   if (host === CLASSIFIER_HOST) {
+    classifierHits++;
     void classifier(req, res);
     return;
   }
@@ -61,27 +70,106 @@ const port = server.address().port;
 
 /* ---------------------------------- browser --------------------------------- */
 
-const browser = await puppeteer.launch({
-  executablePath: chromePath,
-  headless: true,
-  userDataDir: path.join(work, 'profile'),
-  args: [
-    '--no-sandbox',
-    `--disable-extensions-except=${dist}`,
-    `--load-extension=${dist}`,
-    `--host-resolver-rules=MAP * 127.0.0.1:${port}, EXCLUDE localhost`,
-    `--ignore-certificate-errors-spki-list=${spki}`,
-    '--no-proxy-server',
-    '--no-first-run',
-    '--window-size=1200,900',
-  ],
-});
+const launch = (extension, profile) =>
+  puppeteer.launch({
+    executablePath: chromePath,
+    headless: true,
+    userDataDir: path.join(work, profile),
+    args: [
+      '--no-sandbox',
+      `--disable-extensions-except=${extension}`,
+      `--load-extension=${extension}`,
+      `--host-resolver-rules=MAP * 127.0.0.1:${port}, EXCLUDE localhost`,
+      `--ignore-certificate-errors-spki-list=${spki}`,
+      '--no-proxy-server',
+      '--no-first-run',
+      '--window-size=1200,900',
+    ],
+  });
 
 const results = [];
 const check = (name, ok, detail = '') => {
   results.push({ name, ok });
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok || !detail ? '' : `  (${detail})`}`);
 };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const shown = (p, id) => p.evaluate((i) => { const n = document.getElementById(i); return n ? getComputedStyle(n).display !== 'none' : null; }, id);
+
+/* ------------------------- the public build (dist/) ------------------------- */
+// What goes to the store. It has no Pro. Prove it in a real browser, with
+// storage set the way a paying user's would be.
+{
+  const publicBrowser = await launch(dist, 'profile-public');
+  try {
+    const target = await publicBrowser.waitForTarget((t) => t.type() === 'service_worker' && t.url().startsWith('chrome-extension://'), { timeout: 15000 });
+    const id = new URL(target.url()).host;
+    const worker = await target.worker();
+    check('public build: service worker starts', Boolean(worker));
+    await wait(800);
+    for (const p of await publicBrowser.pages()) if (p.url().startsWith('chrome-extension://')) await p.close();
+    await worker.evaluate(
+      (service) =>
+        Promise.all([
+          chrome.storage.sync.set({ settings: { enabled: true, features: { classifier: true } } }),
+          chrome.storage.local.set({ pro: { key: 'e2e-key', service, plan: 'pro', checkedAt: 1, note: '' } }),
+        ]),
+      `https://${CLASSIFIER_HOST}`,
+    );
+    const settings = await publicBrowser.newPage();
+    await settings.goto(`chrome-extension://${id}/options.html`, { waitUntil: 'load' });
+    await wait(900);
+    const seen = await settings.evaluate(() => ({
+      sections: [...document.querySelectorAll('#app > section')].map((section) => section.id),
+      link: document.querySelector('nav a[href="#pro"]') !== null,
+      keyField: document.body.innerText.includes('Licence key'),
+    }));
+    check('public build: settings has no Pro section, link or key field', seen.sections.length === 9 && !seen.sections.includes('pro') && !seen.link && !seen.keyField, JSON.stringify(seen));
+
+    const feed = await publicBrowser.newPage();
+    await feed.goto('https://x.com/home', { waitUntil: 'load' });
+    await wait(1800);
+    check('public build: the free checks work', (await shown(feed, 't1')) === false && (await shown(feed, 't2')) === true);
+    check('public build: nothing reaches a classifier, whatever is in storage', classifierHits === 0 && (await shown(feed, 't3')) === true, `requests=${classifierHits}`);
+    await feed.close();
+
+    if (storeShots) {
+      // Images for the store listing, taken from the build that will be listed.
+      mkdirSync(path.join(storeDir, 'screenshots'), { recursive: true });
+      await worker.evaluate(() => Promise.all([chrome.storage.local.remove('pro'), chrome.storage.sync.set({ settings: { enabled: true, features: {} } })]));
+      await settings.setViewport({ width: 1280, height: 800 });
+      await settings.reload({ waitUntil: 'load' });
+      await wait(900);
+      const views = [
+        ['01-what-to-hide.png', null],
+        ['02-how-strict.png', 'strictness'],
+        ['03-your-own-rules.png', 'sites'],
+      ];
+      for (const [file, anchor] of views) {
+        if (anchor) await settings.evaluate((sectionId) => document.getElementById(sectionId)?.scrollIntoView(), anchor);
+        await wait(300);
+        await settings.screenshot({ path: path.join(storeDir, 'screenshots', file) });
+      }
+      const icon = readFileSync(path.join(root, 'static', 'icons', 'icon128.png')).toString('base64');
+      const tile = await publicBrowser.newPage();
+      await tile.setViewport({ width: 440, height: 280 });
+      await tile.setContent(
+        `<body style="margin:0;width:440px;height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#18181b;color:#f1f1f3;font:600 30px system-ui,sans-serif"><img src="data:image/png;base64,${icon}" width="104" height="104" alt=""><div>Real Stuff</div></body>`,
+      );
+      await tile.screenshot({ path: path.join(storeDir, 'promo-small-440x280.png') });
+      await tile.close();
+      console.log('wrote store/screenshots/ and store/promo-small-440x280.png');
+    }
+    await settings.close();
+  } catch (error) {
+    check('public build run completed', false, String(error));
+  } finally {
+    await publicBrowser.close();
+  }
+}
+
+/* ------------------- the same code with Pro (development build) ------------------ */
+
+const browser = await launch(proDist, 'profile-pro');
 
 try {
   const workerTarget = await browser.waitForTarget((t) => t.type() === 'service_worker' && t.url().startsWith('chrome-extension://'), { timeout: 15000 });
@@ -104,7 +192,6 @@ try {
   const displayOf = (p, id) => p.evaluate((i) => { const n = document.getElementById(i); return n ? getComputedStyle(n).display : 'missing'; }, id);
   const hidden = async (p, id) => (await displayOf(p, id)) === 'none';
   const storage = (fn, ...args) => worker.evaluate(fn, ...args);
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
   /* generic site */
   {
@@ -158,6 +245,11 @@ try {
     });
     await new Promise((r) => setTimeout(r, 700));
     check('master switch on: post hidden', await hidden(p, 'a2'));
+
+    // The post was hidden three times by now. It is one post: statistics say one.
+    await wait(2500);
+    const total = await storage(async () => (await chrome.storage.local.get('stats')).stats?.total);
+    check('switching off and on does not count the same post again', total === 1, `total=${total}`);
     await p.close();
   }
 

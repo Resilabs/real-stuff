@@ -81,9 +81,11 @@ visible is a stale selector.
 
 ## Pro (with the development service)
 
-Run `npm run service` in the repository. In Settings, under Real Stuff Pro,
-enter the key `dev` and the service `http://localhost:8787`, press "Save and
-check", and switch on "Classifier check for long posts".
+The public build has no Pro, so this part needs the development build: run
+`npm run build:pro` and reload the extension. Then run `npm run service` in
+the repository. In Settings, under Real Stuff Pro, enter the key `dev` and the
+service `http://localhost:8787`, press "Save and check", and switch on
+"Classifier check for long posts".
 
 | Where | Do this | Expect |
 | --- | --- | --- |

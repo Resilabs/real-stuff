@@ -1,3 +1,4 @@
+import { PRO_BUILD } from './edition';
 import type { SiteId } from './hosts';
 import { featureToggled, type Settings } from './settings';
 
@@ -73,9 +74,12 @@ export function serviceBase(pro: ProState): string | null {
 
 export const servicePath = (base: string, name: 'classify' | 'licence'): string => `${base}/v1/${name}`;
 
-/** The paid check runs only with its switch on, a Pro plan, a key and a service to ask. */
+/**
+ * The paid check runs only in a build that has Pro, with its switch on, a Pro
+ * plan, a key and a service to ask.
+ */
 export function classifierActive(settings: Settings, pro: ProState): boolean {
-  return featureToggled(settings, 'classifier') && pro.plan === 'pro' && pro.key !== '' && serviceBase(pro) !== null;
+  return PRO_BUILD && featureToggled(settings, 'classifier') && pro.plan === 'pro' && pro.key !== '' && serviceBase(pro) !== null;
 }
 
 /**

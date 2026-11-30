@@ -3,7 +3,7 @@ import { FEATURES, featureInfo, type FeatureGroup, type FeatureInfo, type Featur
 import { hasFeature } from '../shared/gate';
 import { normalizeHost } from '../shared/hosts';
 import type { DataInfo } from '../shared/messages';
-import { BUILT_IN_SERVICE, CLASSIFIER_SITES, REVIEW, loadPro, savePro, serviceBase, type ProState } from '../shared/pro';
+import { loadPro, type ProState } from '../shared/pro';
 import {
   LIMITS,
   STORAGE_KEYS,
@@ -19,6 +19,7 @@ import {
   type UserLists,
 } from '../shared/settings';
 import { el, fmt, masterState, minutesToTime, send, setMaster, setSwitch, timeToMinutes } from './common';
+import { proSection } from './pro-section';
 
 const app = document.getElementById('app') as HTMLElement;
 const master = document.getElementById('master') as HTMLButtonElement;
@@ -273,53 +274,6 @@ function scheduleSection(): HTMLElement {
   );
 }
 
-const SITE_NAMES: Record<string, string> = { x: 'X', reddit: 'Reddit', linkedin: 'LinkedIn' };
-
-function proSection(): HTMLElement {
-  const active = pro.plan === 'pro';
-  const key = el('input', { type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: 'Paste your licence key', 'aria-label': 'Licence key' });
-  key.value = pro.key;
-  const service = el('input', { type: 'url', spellcheck: 'false', placeholder: BUILT_IN_SERVICE || 'https://', 'aria-label': 'Classifier service address' });
-  service.value = pro.service;
-
-  const status = active ? pro.note || 'Pro is active.' : pro.key ? pro.note || 'This key has not been checked yet.' : 'You are on the free plan.';
-  const message = el('div', { class: active ? 'msg ok' : 'msg', role: 'status' }, [status]);
-  const check = el('button', { class: 'btn primary', type: 'button' }, ['Save and check']);
-  check.addEventListener('click', () => {
-    check.disabled = true;
-    message.textContent = 'Checking...';
-    void savePro({ ...pro, key: key.value, service: service.value })
-      .then(() => send({ t: 'pro-check' }))
-      .then((result) => {
-        // Saving re-renders this page; this covers the case where nothing changed.
-        check.disabled = false;
-        if (result) message.textContent = result.note || (result.plan === 'pro' ? 'Pro is active.' : 'You are on the free plan.');
-      });
-  });
-
-  const sites = CLASSIFIER_SITES.map((site) => SITE_NAMES[site] ?? site).join(', ');
-  const usable = serviceBase(pro) !== null;
-  return section(
-    'pro',
-    'Real Stuff Pro',
-    'Everything above is free and runs on your device. Pro adds a second opinion from a classifier: a model trained to tell AI-made content from the real stuff, for posts that carry no label and mention no keyword.',
-    [
-      featureRow(featureInfo('classifier'), !active),
-      el('p', { class: 'small muted' }, [
-        `What leaves your browser when this is on: the text of long posts (${REVIEW.minChars} characters or more, cut at ${fmt.format(REVIEW.maxChars)}) in the feeds of ${sites}, together with your licence key. Nothing else is sent: no addresses, no names, no browsing history, nothing from mail, documents or other sites. A classifier can be wrong, so anything it hides stays one click away behind a Show bar.`,
-      ]),
-      el('div', { class: 'field' }, [el('label', {}, ['Licence key']), key]),
-      el('div', { class: 'field' }, [
-        el('label', {}, ['Classifier service ', el('span', { class: 'muted small' }, [BUILT_IN_SERVICE ? '(leave empty for the official one)' : '(for development: this release has no official one yet)'])]),
-        service,
-      ]),
-      el('div', { class: 'field' }, [check]),
-      message,
-      ...(pro.key && !usable ? [el('p', { class: 'small muted' }, ['Without a usable service address, nothing is sent anywhere.'])] : []),
-    ],
-  );
-}
-
 function statTile(value: string, label: string): HTMLElement {
   return el('div', { class: 'stat' }, [el('div', { class: 'v num' }, [value]), el('div', { class: 'small muted' }, [label])]);
 }
@@ -420,6 +374,9 @@ async function render(): Promise<void> {
   // Keep text that is being typed when another tab changes a setting.
   const draft = (document.querySelector('#rules textarea') as HTMLTextAreaElement | null)?.value;
   const proDrafts = [...document.querySelectorAll<HTMLInputElement>('#pro input')].map((input) => input.value);
+  // Null in the public build, which has no Pro.
+  const proPart = proSection(pro, { section, featureRow });
+  if (!proPart) document.querySelector('nav a[href="#pro"]')?.remove();
   app.replaceChildren(
     section('core', 'What to hide', 'Each switch covers one group of sites.', group('core')),
     section('more', 'More sites', 'Off until you switch them on.', group('more')),
@@ -428,7 +385,7 @@ async function render(): Promise<void> {
     sitesSection(),
     rulesSection(),
     scheduleSection(),
-    proSection(),
+    ...(proPart ? [proPart] : []),
     await statsSection(),
     dataSection(dataInfoCache),
   );

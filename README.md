@@ -3,10 +3,11 @@
 A browser extension that hides AI answers, AI features and AI-made content on
 the sites people use every day, so that what is left is the real stuff.
 
-**Status: second draft, not yet tried on the live sites.** It builds, passes
-275 unit and page tests and a 43-check run in real Chrome against fixture
-pages. Before relying on it, read:
+**Status: getting ready for launch, not yet tried on the live sites.** It
+builds, passes 278 unit and page tests and a 48-check run in real Chrome
+against fixture pages. Before relying on it, read:
 
+- [docs/LAUNCH.md](docs/LAUNCH.md): what is left before the first public release
 - [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md): what is decided and what is still open
 - [docs/SMOKE_TEST.md](docs/SMOKE_TEST.md): the checklist for the live sites
 - [docs/PARITY.md](docs/PARITY.md): how it compares with the extension it started from
@@ -24,9 +25,12 @@ a licence key and a service. The engine behind that service is swappable: a
 trained detector, a language model, or a mix of both
 ([docs/CLASSIFIER_API.md](docs/CLASSIFIER_API.md)).
 
-**There is no official classifier service yet.** `npm run service` starts a
-stand-in on your own computer for development, and `npm run eval` measures an
-engine against labelled samples before anyone trusts it.
+**There is no official classifier service yet, so the public build has no
+Pro at all.** `npm run build` makes the package for the store: no Pro section
+in settings and no code that talks to a classifier. `npm run build:pro` makes
+the development build with Pro. `npm run service` starts a stand-in service on
+your own computer, and `npm run eval` measures an engine against labelled
+samples before anyone trusts it.
 
 ## What it does
 
@@ -66,8 +70,9 @@ system setting.
 Requires Node 22 or newer.
 
     npm install
-    npm run build        # writes dist/
-    npm run check        # type check, tests, build
+    npm run build        # writes dist/: the public build, without Pro
+    npm run build:pro    # writes dist/ with Pro, for development
+    npm run check        # type check, tests, public build
     npm run test:e2e     # real Chrome against local fixtures (needs openssl and Chrome for Testing; point CHROME_PATH at it)
 
 The browser run needs Chrome for Testing (`npx @puppeteer/browsers install
@@ -85,6 +90,7 @@ for non-commercial use only (see Data sources).
 
 To try the Pro path:
 
+    npm run build:pro    # the public build has no Pro
     npm run service      # stand-in classifier on http://localhost:8787, licence key "dev"
 
 In Settings, under Real Stuff Pro, enter the key `dev` and the service
@@ -104,6 +110,8 @@ catches and how many human texts it would wrongly hide.
     src/background/  service worker: list lookups, stats, badge, classifier client
     src/ui/          popup and settings
     service/         the classifier service contract as a Node handler, engines, a development server
+    store/           text for every field of the store listing, screenshots, promo tile
+    site/            a small site: landing page and privacy policy
     rules/core.rules own cosmetic rules, in a subset of uBlock Origin syntax
     data/            upstream source list and the compiled blocklists
     scripts/         list importer, icon drawing, classifier evaluation
@@ -123,23 +131,29 @@ Three layers do the work on a page:
    reader has not reached yet are asked about, and a hidden post always keeps
    a Show bar, because a classifier can be wrong about a person's own writing.
 
+A source file with a `.public.ts` twin next to it is replaced by that twin in
+the public build. That is how Pro is left out: `src/shared/edition.ts`,
+`src/background/classify.ts` and `src/ui/pro-section.ts` each have one.
+
 Design choices worth knowing:
 
 - Hiding sets a `data-rs-hidden` attribute that one stylesheet rule targets.
   Nothing is removed, so switching off restores the page exactly.
 - Blocklists live in the service worker and are queried in batches. Pages do
   not carry them.
-- The worker is the only writer of statistics and badge counts.
+- The worker is the only writer of statistics and badge counts. Statistics
+  are counts only: no page address or host name is kept.
 - Permissions are `storage` and `alarms`, nothing else.
 - Filtering stands down by itself on AI tools, work apps, streaming services,
   government sites and anything on a private network.
 
 ## Privacy
 
-On the free plan nothing leaves the browser. There is no analytics, no
-account and no remote configuration.
+In the public build nothing leaves the browser. There is no analytics, no
+account and no remote configuration, and the package makes no network requests
+of its own. The policy that ships with the listing is in `site/privacy.html`.
 
-Pro changes that in one, narrow way. With a licence key saved, the key is
+A build with Pro changes that in one, narrow way. With a licence key saved, the key is
 sent to the classifier service to confirm the plan. With the plan confirmed
 and the classifier check switched on, the text of long posts (400 characters
 or more, cut at 1,200) in the feeds of X, Reddit and LinkedIn is sent to the

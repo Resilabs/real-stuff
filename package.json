@@ -7,6 +7,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
+    "build:pro": "node build.mjs --pro",
     "watch": "node build.mjs --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -15,6 +16,7 @@
     "icons": "tsx scripts/make-icons.ts",
     "check": "npm run typecheck && npm run test && npm run build",
     "zip": "npm run build && cd dist && zip -qr ../real-stuff.zip . && echo wrote real-stuff.zip",
+    "store:shots": "npm run build && node tests/e2e/run.mjs --store-shots",
     "service": "node service/dev-server.mjs",
     "eval": "tsx scripts/eval-classifier.ts"
   },

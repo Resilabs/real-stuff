@@ -34,7 +34,7 @@ export type Request =
   | { t: 'cosmetic'; host: string }
   /** `wide` also consults the stricter lists (mixed image sites, AI-assisted artists). */
   | { t: 'lookup'; kind: LookupKind; values: string[]; wide: boolean }
-  | { t: 'count'; n: number; platform: string; kind: ContentKind; host: string }
+  | { t: 'count'; n: number; platform: string; kind: ContentKind; host: string; again?: boolean }
   | { t: 'page-reset' }
   /** Set the badge to what is hidden right now, without touching statistics. */
   | { t: 'page-set'; n: number }
