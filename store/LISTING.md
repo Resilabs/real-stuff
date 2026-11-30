@@ -5,9 +5,9 @@ for the public build (`npm run build`), which has no Pro and sends nothing
 anywhere. The last section says what has to change before a build with Pro is
 submitted.
 
-This is a draft for you to approve. The privacy policy address is the
-`/privacy` page of the hosted site. Support and the policy use
-tarun@resilabs.com.
+This is a draft for you to approve. The site is https://realstuff.online, the
+privacy policy is https://realstuff.online/privacy, and support and the policy
+use tarun@resilabs.com.
 
 ## Before you start
 
@@ -59,6 +59,8 @@ so that phrase should not lead the name. Use it in the description instead.
     OPEN SOURCE
     The code is open under the GPL, version 3 or later, and every bundled list is credited.
 
+    Guides and answers: https://realstuff.online
+
     GOOD TO KNOW
     The keyword filter is a topic filter. It hides posts that mention AI, including ones written by people, and it cannot spot AI-made content that carries no label and is on no list. Sites change their pages often. If something is not hidden, the popup has a "Copy page report" button for reporting it.
 
@@ -80,9 +82,12 @@ with the popup open, so that people see it working:
 **Small promo tile** (440 by 280, optional): `store/promo-small-440x280.png`.
 Listings without one are shown after those that have one.
 
-**Official URL and support**: the site's address, and the address people
-should write to. Until the repository is public, do not point support at
-GitHub issues.
+**Official URL**: https://realstuff.online. The dashboard only offers a site
+that is verified in Google Search Console under the developer account's
+Google account, so verify it there first.
+
+**Support**: tarun@resilabs.com. Until the repository is public, do not point
+support at GitHub issues.
 
 ## Privacy practices
 
@@ -115,7 +120,7 @@ Tick nothing in the list of data types: this build collects no user data of
 any kind. Tick every certification below it. The disclosures are shown to
 users and have to match the privacy policy.
 
-**Privacy policy**: the address of `site/privacy.html` once it is hosted.
+**Privacy policy**: https://realstuff.online/privacy
 
 ## Distribution
 

@@ -35,10 +35,16 @@ Tick a box by changing `[ ]` to `[x]`.
 - [ ] **Approve the drafts.** `store/LISTING.md`, `site/privacy.html` and
       `site/index.html`. Fill in the contact address and the date in the
       policy.
-- [ ] **Host the site.** On Vercel, from this repository with the root
-      directory set to `site` (no build step). Every push to `main` redeploys
-      it. Then point the domain at it and put the policy's address into the
-      store dashboard.
+- [x] **Host the site.** On Vercel, from this repository with the root
+      directory set to `site` and no build step. Every push to `main`
+      redeploys it.
+- [ ] **Domain.** realstuff.online: add it to the Vercel project (apex as the
+      main address, www redirecting to it) and set the DNS records Vercel
+      shows at the registrar. hideaislopfor.me can redirect to it.
+- [ ] **Search Console and Bing Webmaster Tools.** Verify realstuff.online in
+      both and submit https://realstuff.online/sitemap.xml. Search Console
+      verification is also what lets the store show the site as the official
+      address. Bing also powers the web answers in Microsoft Copilot.
 - [ ] When the repository goes public, add a "Source code" link back to the
       footer of both pages in `site/`.
 - [ ] **Developer account.** Register with an email you will keep (it cannot

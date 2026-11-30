@@ -1,0 +1,18 @@
+# Real Stuff
+
+> Real Stuff is a free browser extension that hides AI answers, built-in AI assistants and AI-made content on the sites you use every day. It works from the AI labels platforms add, open community lists of AI channels, artists and image sites, and a keyword filter. It is free, and nothing leaves the browser: no account, no analytics. Its lists grow every week. Real Stuff Pro, coming soon, adds optional remote classifiers for AI content that carries no label and is on no list. Made by Resilabs. Coming soon to the Chrome Web Store.
+
+Base URL: https://realstuff.online
+
+Real Stuff hides: Google AI Overviews and AI Mode (and assistant answers on Bing, DuckDuckGo, Brave Search, Ecosia and Yahoo); AI-generated videos from listed channels on YouTube and TikTok; AI-labelled posts on X, Instagram, Facebook, Threads, Reddit and Pinterest; listed AI artists on Spotify, YouTube Music, SoundCloud and Apple Music; and, when switched on, AI assistants in Gmail, Google Docs, Microsoft 365, PDF tools, Amazon and eBay.
+
+## Guides
+
+- [How to hide Google AI Overviews](/guides/hide-google-ai-overviews): You can't switch AI Overviews off in Google's settings: Google calls them a core Search feature that can't be turned off. You can avoid them in three ways: choose the Web filter after each search, make a search that uses the Web filter your browser's default, or install an extension that hides them for you.
+- [How to block AI-generated videos on YouTube](/guides/block-ai-videos-youtube): YouTube has no setting that hides AI-generated videos. It labels some of them, and you can tell it to stop recommending a channel, one channel at a time. To keep them out of your feed as a whole, use an extension that hides videos from known AI channels and warns you before labelled ones.
+- [How to filter out AI music on Spotify](/guides/filter-ai-music-spotify): Spotify has no setting that keeps AI-generated music out of your playlists or recommendations. You can block artists one at a time with Don't play this artist in the mobile app. In the Spotify web player, an extension can hide known AI artists and skip their tracks automatically.
+
+## About
+
+- [Frequently asked questions](/faq): what it hides, how it decides, sites, browsers, privacy
+- [Privacy policy](/privacy): the extension collects and sends nothing
