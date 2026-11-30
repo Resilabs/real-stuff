@@ -5,8 +5,9 @@ for the public build (`npm run build`), which has no Pro and sends nothing
 anywhere. The last section says what has to change before a build with Pro is
 submitted.
 
-This is a draft for you to approve. Two things are yours to fill in: the
-privacy policy address (once `site/` is hosted) and the support address.
+This is a draft for you to approve. The privacy policy address is the
+`/privacy` page of the hosted site. Support and the policy use
+tarun@resilabs.com.
 
 ## Before you start
 

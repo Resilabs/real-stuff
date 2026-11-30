@@ -35,8 +35,12 @@ Tick a box by changing `[ ]` to `[x]`.
 - [ ] **Approve the drafts.** `store/LISTING.md`, `site/privacy.html` and
       `site/index.html`. Fill in the contact address and the date in the
       policy.
-- [ ] **Host the site.** Any static host will do. Put the contents of `site/`
-      at the domain, then put the policy's address into the dashboard.
+- [ ] **Host the site.** On Vercel, from this repository with the root
+      directory set to `site` (no build step). Every push to `main` redeploys
+      it. Then point the domain at it and put the policy's address into the
+      store dashboard.
+- [ ] When the repository goes public, add a "Source code" link back to the
+      footer of both pages in `site/`.
 - [ ] **Developer account.** Register with an email you will keep (it cannot
       be changed later), pay the one-time fee, set the publisher name and
       confirm a contact email.
