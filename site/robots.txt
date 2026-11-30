@@ -1,0 +1,17 @@
+# realstuff.online
+# Search engines and AI answer engines are welcome to read and cite this site.
+
+User-agent: *
+Allow: /
+
+# To keep this site out of AI model training while staying in search and AI
+# answers, remove the "# " in front of the five lines below. Search crawlers
+# (Googlebot, Bingbot, OAI-SearchBot, Claude-SearchBot, PerplexityBot) are not
+# affected by them.
+# User-agent: GPTBot
+# User-agent: ClaudeBot
+# User-agent: Google-Extended
+# User-agent: CCBot
+# Disallow: /
+
+Sitemap: https://realstuff.online/sitemap.xml

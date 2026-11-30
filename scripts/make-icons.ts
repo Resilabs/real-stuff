@@ -1,6 +1,7 @@
 /**
  * Draws the toolbar icons as PNG files without any image dependency.
  *   npm run icons
+ * Writes the extension's toolbar icons and the website's icons and favicons.
  * The mark is a four-point "sparkle" (the shape most products use for their AI
  * buttons) with a strike through it, on a dark rounded square.
  */
@@ -41,7 +42,8 @@ function sample(x: number, y: number): Rgba {
   return BG;
 }
 
-function render(size: number): Buffer {
+/** `fullBleed` fills the transparent corners, for icons that the system masks itself (Apple touch icons). */
+function render(size: number, fullBleed = false): Buffer {
   const SS = 6; // supersampling per axis
   const raw = Buffer.alloc((size * 4 + 1) * size);
   for (let py = 0; py < size; py++) {
@@ -54,7 +56,8 @@ function render(size: number): Buffer {
       let a = 0;
       for (let sy = 0; sy < SS; sy++) {
         for (let sx = 0; sx < SS; sx++) {
-          const c = sample((px + (sx + 0.5) / SS) / size, (py + (sy + 0.5) / SS) / size);
+          const drawn = sample((px + (sx + 0.5) / SS) / size, (py + (sy + 0.5) / SS) / size);
+          const c = fullBleed && drawn[3] === 0 ? BG : drawn;
           const alpha = c[3] / 255;
           r += c[0] * alpha;
           g += c[1] * alpha;
@@ -111,4 +114,18 @@ mkdirSync(outDir, { recursive: true });
 for (const size of [16, 32, 48, 128]) {
   writeFileSync(path.join(outDir, `icon${size}.png`), render(size));
   console.log(`icon${size}.png`);
+}
+
+// The website (site/). Google shows favicons that are a multiple of 48 pixels.
+const siteDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'site');
+const siteIcons: [string, number, boolean][] = [
+  ['favicon-48.png', 48, false],
+  ['favicon-96.png', 96, false],
+  ['icon-192.png', 192, false],
+  ['icon-512.png', 512, false],
+  ['apple-touch-icon.png', 180, true],
+];
+for (const [name, size, fullBleed] of siteIcons) {
+  writeFileSync(path.join(siteDir, name), render(size, fullBleed));
+  console.log(`site/${name}`);
 }

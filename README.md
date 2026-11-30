@@ -111,7 +111,7 @@ catches and how many human texts it would wrongly hide.
     src/ui/          popup and settings
     service/         the classifier service contract as a Node handler, engines, a development server
     store/           text for every field of the store listing, screenshots, promo tile
-    site/            a small site: landing page and privacy policy
+    site/            the website, realstuff.online: landing page, guides, FAQ, privacy policy
     rules/core.rules own cosmetic rules, in a subset of uBlock Origin syntax
     data/            upstream source list and the compiled blocklists
     scripts/         list importer, icon drawing, classifier evaluation

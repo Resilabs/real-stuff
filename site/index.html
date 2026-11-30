@@ -3,32 +3,115 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Real Stuff: hide AI answers and AI slop</title>
-    <meta name="description" content="Real Stuff is a free, open-source browser extension that hides AI answers, built-in AI assistants and AI-made content on the sites you use every day." />
-    <link rel="icon" href="icon.png" />
-    <link rel="stylesheet" href="style.css" />
+    <title>Real Stuff: hide AI slop, AI Overviews and AI videos</title>
+    <meta name="description" content="Real Stuff is a free browser extension that hides Google AI Overviews, AI-generated videos, AI music and other AI slop. No account, and nothing leaves your browser." />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <link rel="canonical" href="https://realstuff.online/" />
+    <meta property="og:site_name" content="Real Stuff" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Real Stuff: hide AI slop, AI Overviews and AI videos" />
+    <meta property="og:description" content="Real Stuff is a free browser extension that hides Google AI Overviews, AI-generated videos, AI music and other AI slop. No account, and nothing leaves your browser." />
+    <meta property="og:url" content="https://realstuff.online/" />
+    <meta property="og:image" content="https://realstuff.online/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Real Stuff: hide the AI slop, keep the real stuff." />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#f6f6f7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#17171a" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png" />
+    <link rel="icon" href="/favicon-96.png" sizes="96x96" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://realstuff.online/#organization",
+          "name": "Resilabs",
+          "url": "https://resilabs.com",
+          "email": "tarun@resilabs.com"
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://realstuff.online/#website",
+          "url": "https://realstuff.online/",
+          "name": "Real Stuff",
+          "description": "Real Stuff is a free browser extension that hides AI answers, built-in AI assistants and AI-made content on the sites you use every day.",
+          "inLanguage": "en",
+          "publisher": {
+            "@id": "https://realstuff.online/#organization"
+          }
+        },
+        {
+          "@type": "SoftwareApplication",
+          "@id": "https://realstuff.online/#app",
+          "name": "Real Stuff",
+          "url": "https://realstuff.online/",
+          "description": "Real Stuff is a free browser extension that hides AI answers, built-in AI assistants and AI-made content on the sites you use every day.",
+          "image": "https://realstuff.online/icon-512.png",
+          "applicationCategory": "BrowserApplication",
+          "operatingSystem": "Chrome",
+          "isAccessibleForFree": true,
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+          },
+          "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+          "publisher": {
+            "@id": "https://realstuff.online/#organization"
+          },
+          "featureList": [
+            "Hides Google AI Overviews, AI Mode and assistant answers on Google, Bing, DuckDuckGo, Brave, Ecosia and Yahoo",
+            "Hides videos from listed AI channels and warns before labelled AI videos on YouTube and TikTok",
+            "Hides posts with AI labels or AI hashtags on X, Instagram, Facebook, Threads, Reddit and Pinterest",
+            "Hides and skips listed AI artists on Spotify, YouTube Music, SoundCloud and Apple Music",
+            "Runs entirely in the browser: no account, no analytics, nothing sent anywhere"
+          ]
+        },
+        {
+          "@type": "WebPage",
+          "@id": "https://realstuff.online/#page",
+          "url": "https://realstuff.online/",
+          "name": "Real Stuff: hide AI slop, AI Overviews and AI videos",
+          "isPartOf": {
+            "@id": "https://realstuff.online/#website"
+          },
+          "about": {
+            "@id": "https://realstuff.online/#app"
+          },
+          "primaryImageOfPage": "https://realstuff.online/og-image.png"
+        }
+      ]
+    }
+    </script>
   </head>
   <body>
+    <a class="skip" href="#main">Skip to content</a>
     <div class="wrap">
       <header class="top">
-        <a class="brand" href="./"><img src="icon.png" alt="" />Real Stuff</a>
-        <nav>
-          <a href="#hides">What it hides</a>
-          <a href="#how">How it decides</a>
-          <a href="privacy.html">Privacy</a>
+        <a class="brand" href="/"><img src="/icon-192.png" alt="" width="32" height="32" />Real Stuff</a>
+        <nav aria-label="Main">
+          <a href="/#hides">What it hides</a>
+          <a href="/guides">Guides</a>
+          <a href="/faq">FAQ</a>
+          <a href="/privacy">Privacy</a>
         </nav>
       </header>
 
-      <main>
+      <main id="main">
         <div class="hero">
           <h1>Hide the AI slop. Keep the <em>real stuff</em>.</h1>
-          <p>
-            Real Stuff is a free, open-source browser extension that hides AI answers, built-in AI assistants and AI-made
-            content on the sites you use every day.
+          <p>Real Stuff is a free browser extension that hides AI answers, built-in AI assistants and AI-made content on the sites you use every day.</p>
+          <p class="cta-row">
+            <!-- Replace href with the Chrome Web Store address and remove aria-disabled and the note once the listing is live. -->
+            <a class="cta" href="#" aria-disabled="true">Add to Chrome</a>
+            <span class="note">Coming soon to the Chrome Web Store.</span>
           </p>
-          <!-- Replace href with the Chrome Web Store address and remove aria-disabled and the note once the listing is live. -->
-          <a class="cta" href="#" aria-disabled="true">Add to Chrome</a>
-          <span class="note">Coming soon to the Chrome Web Store.</span>
         </div>
 
         <section id="hides">
@@ -41,7 +124,7 @@
             </div>
             <div class="card">
               <h3>Video</h3>
-              <p>Videos from listed AI channels, AI summaries and Ask buttons on YouTube and TikTok. A warning on videos that are labelled or tagged as AI.</p>
+              <p>Videos from about 70,000 listed AI channels, AI summaries and Ask buttons on YouTube and TikTok. A warning on videos that are labelled or tagged as AI.</p>
             </div>
             <div class="card">
               <h3>Social</h3>
@@ -49,7 +132,7 @@
             </div>
             <div class="card">
               <h3>Music</h3>
-              <p>Listed AI artists on Spotify, YouTube Music, SoundCloud and Apple Music. Their tracks are skipped.</p>
+              <p>More than 10,000 listed AI artists on Spotify, YouTube Music, SoundCloud and Apple Music. Their tracks are skipped.</p>
             </div>
             <div class="card">
               <h3>Everywhere else</h3>
@@ -74,11 +157,72 @@
           </ul>
         </section>
 
+        <section id="guides">
+          <h2>Guides</h2>
+          <p class="lead">What Google, YouTube and Spotify let you switch off, and how to hide the rest.</p>
+          <div class="grid">
+            <a class="card link" href="/guides/hide-google-ai-overviews">
+              <h3>How to hide Google AI Overviews</h3>
+              <p>Google has no setting that turns them off. The Web filter, a default search that uses it, or an extension will.</p>
+            </a>
+            <a class="card link" href="/guides/block-ai-videos-youtube">
+              <h3>How to block AI-generated videos on YouTube</h3>
+              <p>YouTube has no setting that hides them. Labels help a little; an extension can hide known AI channels for you.</p>
+            </a>
+            <a class="card link" href="/guides/filter-ai-music-spotify">
+              <h3>How to filter out AI music on Spotify</h3>
+              <p>Spotify has no AI filter. You can block artists one by one on mobile, or hide and skip known AI artists in the web player.</p>
+            </a>
+          </div>
+        </section>
+
+        <section id="questions">
+          <h2>Common questions</h2>
+          <div class="grid two">
+            <div class="card">
+              <h3>Can you turn off AI Overviews in Google?</h3>
+              <p>Not in Google&#x27;s settings. Google calls AI Overviews a core Search feature that can&#x27;t be turned off. The Web filter shows results without them, and Real Stuff hides them automatically while keeping the rest of the results page.</p>
+            </div>
+            <div class="card">
+              <h3>How do I block AI-generated videos on YouTube?</h3>
+              <p>YouTube has no setting for it. It labels some AI videos and lets you stop recommendations one channel at a time. Real Stuff hides videos from about 70,000 known AI channels, warns you before videos that are labelled or tagged as AI, and hides YouTube&#x27;s AI summaries.</p>
+            </div>
+            <div class="card">
+              <h3>Can I filter AI music on Spotify?</h3>
+              <p>Spotify has no AI filter. You can block artists one at a time with Don&#x27;t play this artist in the mobile app. In the Spotify web player, Real Stuff hides more than 10,000 listed AI artists and skips their tracks.</p>
+            </div>
+            <div class="card">
+              <h3>What is Real Stuff Pro?</h3>
+              <p>Real Stuff Pro is coming soon. It adds remote classifiers that check posts carrying no AI label and on no list, for the AI content that the free signals cannot catch. It will be off unless you turn it on, and the settings will say exactly what it sends before you do. Anything a classifier hides stays one click away.</p>
+            </div>
+          </div>
+          <p class="more"><a href="/faq">All questions and answers</a></p>
+        </section>
+
+        <section id="plans">
+          <h2>Free now. Pro soon.</h2>
+          <div class="grid">
+            <div class="card">
+              <h3>Free</h3>
+              <p>Everything on this page, on every supported site. No account, no ads, and it all runs in your browser.</p>
+            </div>
+            <div class="card">
+              <h3>Keeps improving</h3>
+              <p>The open lists of AI channels, artists and image sites grow every week, and each update brings the new entries.</p>
+            </div>
+            <div class="card">
+              <h3>Pro, coming soon</h3>
+              <p>Remote classifiers that check posts carrying no AI label and on no list. Off unless you turn it on, and clear about what it sends.</p>
+              <span class="tag">Coming soon</span>
+            </div>
+          </div>
+        </section>
+
         <section id="private">
           <h2>Private by design</h2>
-          <p class="lead">Nothing leaves your browser. There is no account, no analytics and no remote configuration.</p>
+          <p class="lead">The free version sends nothing from your browser. There is no account, no analytics and no remote configuration.</p>
           <ul class="plain">
-            <li>Two permissions: storage, for your settings, and alarms, for the optional schedule.</li>
+            <li>It asks for storage, for your settings, and alarms, for the optional schedule, plus access to the sites you visit so that it can hide content on them.</li>
             <li>The blocklists ship inside the extension and are looked up on your device.</li>
             <li>The code is open source under the GPL, version 3 or later.</li>
           </ul>
@@ -86,9 +230,13 @@
       </main>
 
       <footer>
-        <a href="privacy.html">Privacy policy</a>
-        <a href="mailto:tarun@resilabs.com">Contact</a>
-        <span>Published by Resilabs.</span>
+        <nav aria-label="Footer">
+          <a href="/guides">Guides</a>
+          <a href="/faq">FAQ</a>
+          <a href="/privacy">Privacy policy</a>
+          <a href="mailto:tarun@resilabs.com">Contact</a>
+        </nav>
+        <p>Real Stuff is made by Resilabs. Free, with no account and no analytics. Pro is coming soon.</p>
       </footer>
     </div>
   </body>

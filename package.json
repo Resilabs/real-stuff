@@ -14,6 +14,7 @@
     "test:e2e": "node tests/e2e/run.mjs",
     "data": "tsx scripts/import-data.ts",
     "icons": "tsx scripts/make-icons.ts",
+    "site:images": "tsx scripts/make-icons.ts && node scripts/make-og-image.mjs",
     "check": "npm run typecheck && npm run test && npm run build",
     "zip": "npm run build && cd dist && zip -qr ../real-stuff.zip . && echo wrote real-stuff.zip",
     "store:shots": "npm run build && node tests/e2e/run.mjs --store-shots",
@@ -29,5 +30,8 @@
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "lighthouse": "^12.8.2"
   }
 }
