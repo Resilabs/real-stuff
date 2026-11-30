@@ -11,7 +11,7 @@ the numbering used there and in the first draft of this file.
 | --- | --- | --- |
 | Name (2) | Real Stuff | Manifest, popup, settings, cards, package, docs. Internal prefix `rs`. The icon is still the first-draft drawing. |
 | Price (7) | Everything that runs on the device is free, with no plan check anywhere. One paid add-on, Pro: detection by a classifier (a trained model, a language model, or a mix). | `src/shared/features.ts`, `src/shared/pro.ts`, README |
-| Licence (3) | GPL-3.0-or-later for the code. Lists keep their own licences. | `LICENSE`, `THIRD_PARTY_NOTICES.md` |
+| Licence (3) | Closed source: all rights reserved by Resilabs. (First decided as GPL; changed on 30 November 2026.) Lists keep their own licences. | `LICENSE`, `THIRD_PARTY_NOTICES.md` |
 | YouTube channel list (6) | Bundle AiSList, credited, in its own file. See open question 3: a paid plan changes the footing of this decision. | `data/generated/yt-handles.json` |
 | Keyword filter (12) | Balanced by default, Strict available. Allow-phrases. Stand down on pages whose own title is about AI. Show bars on other websites. | Settings, "How strict" |
 | Rule list whose maintainers ask AI agents to stay away (5) | Left out for good. A "My rules" box takes any rules a person chooses to paste. | Settings, "My rules" |

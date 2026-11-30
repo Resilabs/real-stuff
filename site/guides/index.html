@@ -18,12 +18,15 @@
     <meta property="og:image:alt" content="Real Stuff: hide the AI slop, keep the real stuff." />
     <meta property="og:locale" content="en_US" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#f6f6f7" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#17171a" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#fcfcfa" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#12162b" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png" />
     <link rel="icon" href="/favicon-96.png" sizes="96x96" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href="/fonts/libre-caslon-display-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/schibsted-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
+    <script>document.documentElement.classList.add('js')</script>
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -87,50 +90,51 @@
     }
     </script>
   </head>
-  <body>
+  <body class="doc-page">
     <a class="skip" href="#main">Skip to content</a>
-    <div class="wrap">
-      <header class="top">
-        <a class="brand" href="/"><img src="/icon-192.png" alt="" width="32" height="32" />Real Stuff</a>
+    <header class="site">
+      <div class="bar">
+        <a class="brand" href="/"><img src="/icon-192.png" alt="" width="30" height="30" />Real Stuff</a>
         <nav aria-label="Main">
           <a href="/#hides">What it hides</a>
           <a href="/guides">Guides</a>
           <a href="/faq">FAQ</a>
           <a href="/privacy">Privacy</a>
         </nav>
-      </header>
+      </div>
+    </header>
 
-      <main id="main">
-        <div class="doc">
+    <main id="main">
+      <div class="bar">
+        <div class="doc wide">
           <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <span aria-current="page">Guides</span></nav>
           <h1>Guides</h1>
           <p class="lead">What the big platforms let you switch off, what they don't, and how to hide the rest.</p>
-          <div class="grid">
-            <a class="card link" href="/guides/hide-google-ai-overviews">
-              <h2>How to hide Google AI Overviews</h2>
-              <p>Google has no setting that turns them off. The Web filter, a default search that uses it, or an extension will.</p>
-            </a>
-            <a class="card link" href="/guides/block-ai-videos-youtube">
-              <h2>How to block AI-generated videos on YouTube</h2>
-              <p>YouTube has no setting that hides them. Labels help a little; an extension can hide known AI channels for you.</p>
-            </a>
-            <a class="card link" href="/guides/filter-ai-music-spotify">
-              <h2>How to filter out AI music on Spotify</h2>
-              <p>Spotify has no AI filter. You can block artists one by one on mobile, or hide and skip known AI artists in the web player.</p>
-            </a>
-          </div>
+          <ul class="guide-list">
+            <li>
+              <a href="/guides/hide-google-ai-overviews"><span class="g-title">How to hide Google AI Overviews</span><span class="g-card">Google has no setting that turns them off. The Web filter, a default search that uses it, or an extension will.</span></a>
+            </li>
+            <li>
+              <a href="/guides/block-ai-videos-youtube"><span class="g-title">How to block AI-generated videos on YouTube</span><span class="g-card">YouTube has no setting that hides them. Labels help a little; an extension can hide known AI channels for you.</span></a>
+            </li>
+            <li>
+              <a href="/guides/filter-ai-music-spotify"><span class="g-title">How to filter out AI music on Spotify</span><span class="g-card">Spotify has no AI filter. You can block artists one by one on mobile, or hide and skip known AI artists in the web player.</span></a>
+            </li>
+          </ul>
         </div>
-      </main>
+      </div>
+    </main>
 
-      <footer>
+    <footer class="site">
+      <div class="bar">
+        <p class="sign"><img src="/icon-192.png" alt="" width="22" height="22" />Real Stuff, made by Resilabs.</p>
         <nav aria-label="Footer">
           <a href="/guides">Guides</a>
           <a href="/faq">FAQ</a>
           <a href="/privacy">Privacy policy</a>
           <a href="mailto:tarun@resilabs.com">Contact</a>
         </nav>
-        <p>Real Stuff is made by Resilabs. Free, with no account and no analytics. Pro is coming soon.</p>
-      </footer>
-    </div>
+      </div>
+    </footer>
   </body>
 </html>

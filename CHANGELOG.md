@@ -14,6 +14,11 @@ Getting ready for the first public release.
 - Text in settings and the popup is the intended size. Chrome was shrinking
   everything that had no size of its own.
 - Lists updated on 30 November 2026.
+- Closed source: the code is now all rights reserved instead of GPL.
+- Website, realstuff.online: redesigned as a proof sheet in ink and an editor's
+  orange pen, with a live demo that strikes the AI out of a results page.
+  Guides, an FAQ, structured data, a sitemap and crawler rules for search and
+  AI answer engines.
 - Store listing text, privacy policy, a small site, store images, a release
   workflow and a launch checklist.
 

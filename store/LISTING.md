@@ -54,10 +54,10 @@ so that phrase should not lead the name. Use it in the description instead.
     • Everything applies at once, without reloading, and anything hidden can be shown again.
 
     PRIVATE BY DESIGN
-    Nothing leaves your browser. No account, no analytics, no remote configuration. The lists ship inside the extension and are looked up on your device. Two permissions only: storage, for your settings, and alarms, for the schedule.
+    Nothing leaves your browser. No account, no analytics, no remote configuration. The lists ship inside the extension and are looked up on your device. It asks for storage, for your settings, and alarms, for the schedule, plus access to the sites you visit so that it can hide content on them.
 
-    OPEN SOURCE
-    The code is open under the GPL, version 3 or later, and every bundled list is credited.
+    OPEN LISTS
+    Every list it uses is open, community-maintained and credited in the extension's settings.
 
     Guides and answers: https://realstuff.online
 

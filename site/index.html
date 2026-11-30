@@ -18,12 +18,15 @@
     <meta property="og:image:alt" content="Real Stuff: hide the AI slop, keep the real stuff." />
     <meta property="og:locale" content="en_US" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#f6f6f7" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#17171a" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#fcfcfa" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#12162b" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png" />
     <link rel="icon" href="/favicon-96.png" sizes="96x96" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href="/fonts/libre-caslon-display-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/schibsted-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
+    <script>document.documentElement.classList.add('js')</script>
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -61,7 +64,6 @@
             "price": "0",
             "priceCurrency": "USD"
           },
-          "license": "https://www.gnu.org/licenses/gpl-3.0.html",
           "publisher": {
             "@id": "https://realstuff.online/#organization"
           },
@@ -90,154 +92,267 @@
     }
     </script>
   </head>
-  <body>
+  <body class="home">
     <a class="skip" href="#main">Skip to content</a>
-    <div class="wrap">
-      <header class="top">
-        <a class="brand" href="/"><img src="/icon-192.png" alt="" width="32" height="32" />Real Stuff</a>
+    <header class="site">
+      <div class="bar">
+        <a class="brand" href="/"><img src="/icon-192.png" alt="" width="30" height="30" />Real Stuff</a>
         <nav aria-label="Main">
           <a href="/#hides">What it hides</a>
           <a href="/guides">Guides</a>
           <a href="/faq">FAQ</a>
           <a href="/privacy">Privacy</a>
         </nav>
-      </header>
+      </div>
+    </header>
 
-      <main id="main">
-        <div class="hero">
-          <h1>Hide the AI slop. Keep the <em>real stuff</em>.</h1>
-          <p>Real Stuff is a free browser extension that hides AI answers, built-in AI assistants and AI-made content on the sites you use every day.</p>
-          <p class="cta-row">
-            <!-- Replace href with the Chrome Web Store address and remove aria-disabled and the note once the listing is live. -->
-            <a class="cta" href="#" aria-disabled="true">Add to Chrome</a>
-            <span class="note">Coming soon to the Chrome Web Store.</span>
-          </p>
+    <main id="main">
+      <section class="hero">
+        <div class="bar">
+          <div class="pitch">
+            <h1><span>Hide the AI slop.</span> <span>Keep the real stuff.</span></h1>
+            <p class="intro">Real Stuff is a free browser extension that hides AI answers, built-in AI assistants and AI-made content on the sites you use every day.</p>
+            <div class="install">
+            <!-- Once the listing is live: put the Chrome Web Store address in href, remove aria-disabled, and drop the note. -->
+            <a class="button" href="#" aria-disabled="true">Add to Chrome</a>
+            <p class="note">Coming soon to the Chrome Web Store.</p>
+          </div>
+            <ul class="facts">
+              <li>Free</li>
+              <li>No account</li>
+              <li>Nothing leaves your browser</li>
+            </ul>
+          </div>
+          <figure class="proof" aria-labelledby="proof-caption">
+            <div class="sheet" data-state="on" id="sheet">
+              <div class="sheet-search"><span class="glass" aria-hidden="true"></span>how do vaccines work</div>
+              <div class="sheet-tabs" aria-hidden="true">
+                <span class="current">All</span>
+                <span class="struck">AI Mode<svg class="strike" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M1 7.5 C 16 5.5, 31 8.5, 48 6.4 S 80 5.2, 99 6.8" /></svg></span>
+                <span>Images</span>
+                <span>Videos</span>
+                <span>News</span>
+              </div>
+              <div class="ai-wrap">
+                <div class="ai">
+                  <div class="ai-inner">
+                    <p class="ai-label"><span class="spark" aria-hidden="true"></span>AI Overview</p>
+                    <p class="ai-text">Vaccines work by training the immune system to recognise a germ, so that it can respond
+                      quickly later. Most vaccines contain a weakened or inactive part of a germ, which prompts the body to
+                      make antibodies, and this protection can last for years.</p>
+                    <svg class="slash" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M4 92 C 30 66, 52 44, 96 6" /></svg>
+                  </div>
+                </div>
+              </div>
+              <p class="margin-note" aria-hidden="true">AI Overview hidden</p>
+              <ol class="results">
+                <li>
+                  <span class="host">Northfield Medical Library</span>
+                  <span class="title">How vaccines teach your immune system</span>
+                  <span class="snippet">A plain guide to antibodies, memory cells, and why some vaccines need a booster.</span>
+                </li>
+                <li>
+                  <span class="host">Science Weekly</span>
+                  <span class="title">Fifty years of vaccine research, explained by the people who did it</span>
+                  <span class="snippet">Interviews with immunologists on what the trials showed and what is still unknown.</span>
+                </li>
+              </ol>
+            </div>
+            <figcaption id="proof-caption">
+              <span class="caption-text">A Google results page with Real Stuff on.</span>
+              <button class="toggle" type="button" aria-controls="sheet" aria-pressed="true">Turn Real Stuff off</button>
+            </figcaption>
+          </figure>
         </div>
+      </section>
 
-        <section id="hides">
+      <section id="hides" class="band">
+        <div class="bar">
           <h2>What it hides</h2>
-          <p class="lead">One switch per group of sites. Everything applies at once, without reloading the page, and anything hidden can be shown again.</p>
-          <div class="grid">
-            <div class="card">
-              <h3>Search</h3>
-              <p>AI Overviews, AI Mode and assistant answers on Google, Bing, DuckDuckGo, Brave, Ecosia and Yahoo. Image results from known AI image sites.</p>
+          <p class="lead">One switch for each group of sites. Changes apply at once, without reloading the page, and anything hidden can be brought back.</p>
+          <dl class="hides">
+            <div class="row">
+              <dt>Search</dt>
+              <dd>AI Overviews, AI Mode and assistant answers on Google, Bing, DuckDuckGo, Brave, Ecosia and Yahoo. Image results from known AI image sites.</dd>
             </div>
-            <div class="card">
-              <h3>Video</h3>
-              <p>Videos from about 70,000 listed AI channels, AI summaries and Ask buttons on YouTube and TikTok. A warning on videos that are labelled or tagged as AI.</p>
+            <div class="row">
+              <dt>Video</dt>
+              <dd>Videos from about 70,000 listed AI channels on YouTube. A warning before videos that are labelled or tagged as AI on YouTube and TikTok. YouTube&#x27;s AI summaries and Ask buttons.</dd>
             </div>
-            <div class="card">
-              <h3>Social</h3>
-              <p>Posts that carry the platform's AI label or AI hashtags on X, Instagram, Facebook, Threads, Reddit and Pinterest. Grok and Reddit Answers.</p>
+            <div class="row">
+              <dt>Social</dt>
+              <dd>Posts that carry the platform&#x27;s AI label or AI hashtags on X, Instagram, Facebook, Threads, Reddit and Pinterest. Grok and Reddit Answers.</dd>
             </div>
-            <div class="card">
-              <h3>Music</h3>
-              <p>More than 10,000 listed AI artists on Spotify, YouTube Music, SoundCloud and Apple Music. Their tracks are skipped.</p>
+            <div class="row">
+              <dt>Music</dt>
+              <dd>More than 10,000 listed AI artists on Spotify, YouTube Music, SoundCloud and Apple Music, hidden from lists and skipped when they play.</dd>
             </div>
-            <div class="card">
-              <h3>Everywhere else</h3>
-              <p>Embedded AI chat widgets, and list entries that mention AI, tucked behind a bar with a Show button.</p>
+            <div class="row">
+              <dt>Everywhere else</dt>
+              <dd>Embedded AI chat widgets, and entries in lists and feeds that mention AI, folded behind a bar with a Show button.</dd>
             </div>
-            <div class="card">
-              <h3>Work and shopping</h3>
-              <p>Gemini in Gmail and Docs, Copilot in Microsoft 365, AI assistants in PDF tools, AI summaries on Amazon and eBay.</p>
-              <span class="tag">Off until you switch it on</span>
+            <div class="row">
+              <dt>Work and shopping</dt>
+              <dd>Gemini in Gmail and Docs, Copilot in Microsoft 365, AI assistants in PDF tools, AI summaries on Amazon and eBay. <span class="off">Off until you switch it on.</span></dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section id="how" class="band">
+        <div class="bar">
+          <h2>How it decides</h2>
+          <p class="lead">It does not guess who wrote something. It works from signals you can check.</p>
+          <div class="signals">
+            <div>
+              <h3>Labels</h3>
+              <p>The AI labels that platforms put on posts, videos and pins.</p>
+            </div>
+            <div>
+              <h3>Lists</h3>
+              <p>Open, community-maintained lists of AI channels, artists and image sites, each credited.</p>
+            </div>
+            <div>
+              <h3>Keywords</h3>
+              <p>A topic filter for posts that mention AI. Balanced mode leaves names like Claude or Gemini alone when they are ordinary words, and it stands down when you search for an AI topic yourself.</p>
+            </div>
+            <div>
+              <h3>Your rules</h3>
+              <p>Your own keywords, channels to hide or keep, sites to leave alone, and rules of your own.</p>
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        <section id="how">
-          <h2>How it decides</h2>
-          <p class="lead">No guessing about who wrote what. Real Stuff works from signals you can check.</p>
-          <ul class="plain">
-            <li><strong>Labels.</strong> The AI labels that platforms put on posts, videos and pins.</li>
-            <li><strong>Lists.</strong> Open, community-maintained lists of AI channels, artists and image sites, each credited.</li>
-            <li><strong>Keywords.</strong> A topic filter for posts that mention AI. Balanced mode skips names that are also ordinary words, such as Claude or Gemini. It stands down when you search for an AI topic yourself.</li>
-            <li><strong>Your rules.</strong> Your own keywords, channels, sites to leave alone, and rules of your own.</li>
-          </ul>
-        </section>
-
-        <section id="guides">
+      <section id="guides" class="band">
+        <div class="bar">
           <h2>Guides</h2>
           <p class="lead">What Google, YouTube and Spotify let you switch off, and how to hide the rest.</p>
-          <div class="grid">
-            <a class="card link" href="/guides/hide-google-ai-overviews">
-              <h3>How to hide Google AI Overviews</h3>
-              <p>Google has no setting that turns them off. The Web filter, a default search that uses it, or an extension will.</p>
-            </a>
-            <a class="card link" href="/guides/block-ai-videos-youtube">
-              <h3>How to block AI-generated videos on YouTube</h3>
-              <p>YouTube has no setting that hides them. Labels help a little; an extension can hide known AI channels for you.</p>
-            </a>
-            <a class="card link" href="/guides/filter-ai-music-spotify">
-              <h3>How to filter out AI music on Spotify</h3>
-              <p>Spotify has no AI filter. You can block artists one by one on mobile, or hide and skip known AI artists in the web player.</p>
-            </a>
-          </div>
-        </section>
+          <ul class="guide-list">
+            <li>
+              <a href="/guides/hide-google-ai-overviews"><span class="g-title">How to hide Google AI Overviews</span><span class="g-card">Google has no setting that turns them off. The Web filter, a default search that uses it, or an extension will.</span></a>
+            </li>
+            <li>
+              <a href="/guides/block-ai-videos-youtube"><span class="g-title">How to block AI-generated videos on YouTube</span><span class="g-card">YouTube has no setting that hides them. Labels help a little; an extension can hide known AI channels for you.</span></a>
+            </li>
+            <li>
+              <a href="/guides/filter-ai-music-spotify"><span class="g-title">How to filter out AI music on Spotify</span><span class="g-card">Spotify has no AI filter. You can block artists one by one on mobile, or hide and skip known AI artists in the web player.</span></a>
+            </li>
+          </ul>
+        </div>
+      </section>
 
-        <section id="questions">
-          <h2>Common questions</h2>
-          <div class="grid two">
-            <div class="card">
-              <h3>Can you turn off AI Overviews in Google?</h3>
+      <section id="plans" class="band">
+        <div class="bar">
+          <h2>Free now, and Pro soon</h2>
+          <div class="plans">
+            <div class="plan">
+              <h3>Real Stuff</h3>
+              <p class="price">Free</p>
+              <ul>
+                <li>Everything on this page, on every supported site</li>
+                <li>No account and no ads</li>
+                <li>Runs in your browser and sends nothing</li>
+                <li>Keeps improving: its lists of AI channels, artists and image sites grow every week, and each update brings the new entries</li>
+              </ul>
+            </div>
+            <div class="plan pro">
+              <h3>Real Stuff Pro</h3>
+              <p class="price">Coming soon</p>
+              <ul>
+                <li>Remote classifiers that check posts carrying no AI label and on no list</li>
+                <li>Off unless you turn it on</li>
+                <li>Says exactly what it sends before you turn it on</li>
+                <li>Anything a classifier hides stays one click away</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="questions" class="band">
+        <div class="bar">
+          <h2>Questions</h2>
+          <div class="qa-list">
+            <details>
+              <summary>Can you turn off AI Overviews in Google?</summary>
               <p>Not in Google&#x27;s settings. Google calls AI Overviews a core Search feature that can&#x27;t be turned off. The Web filter shows results without them, and Real Stuff hides them automatically while keeping the rest of the results page.</p>
-            </div>
-            <div class="card">
-              <h3>How do I block AI-generated videos on YouTube?</h3>
+            </details>
+            <details>
+              <summary>How do I block AI-generated videos on YouTube?</summary>
               <p>YouTube has no setting for it. It labels some AI videos and lets you stop recommendations one channel at a time. Real Stuff hides videos from about 70,000 known AI channels, warns you before videos that are labelled or tagged as AI, and hides YouTube&#x27;s AI summaries.</p>
-            </div>
-            <div class="card">
-              <h3>Can I filter AI music on Spotify?</h3>
+            </details>
+            <details>
+              <summary>Can I filter AI music on Spotify?</summary>
               <p>Spotify has no AI filter. You can block artists one at a time with Don&#x27;t play this artist in the mobile app. In the Spotify web player, Real Stuff hides more than 10,000 listed AI artists and skips their tracks.</p>
-            </div>
-            <div class="card">
-              <h3>What is Real Stuff Pro?</h3>
+            </details>
+            <details>
+              <summary>Will it hide posts by real people?</summary>
+              <p>It can. The keyword filter hides posts that mention AI, whoever wrote them. Balanced mode, the default, ignores names that are also ordinary words, such as Claude or Gemini, and on most sites a hidden entry leaves a bar with a Show button. You can also add phrases that should never count as an AI mention.</p>
+            </details>
+            <details>
+              <summary>What is Real Stuff Pro?</summary>
               <p>Real Stuff Pro is coming soon. It adds remote classifiers that check posts carrying no AI label and on no list, for the AI content that the free signals cannot catch. It will be off unless you turn it on, and the settings will say exactly what it sends before you do. Anything a classifier hides stays one click away.</p>
-            </div>
+            </details>
           </div>
           <p class="more"><a href="/faq">All questions and answers</a></p>
-        </section>
+        </div>
+      </section>
 
-        <section id="plans">
-          <h2>Free now. Pro soon.</h2>
-          <div class="grid">
-            <div class="card">
-              <h3>Free</h3>
-              <p>Everything on this page, on every supported site. No account, no ads, and it all runs in your browser.</p>
-            </div>
-            <div class="card">
-              <h3>Keeps improving</h3>
-              <p>The open lists of AI channels, artists and image sites grow every week, and each update brings the new entries.</p>
-            </div>
-            <div class="card">
-              <h3>Pro, coming soon</h3>
-              <p>Remote classifiers that check posts carrying no AI label and on no list. Off unless you turn it on, and clear about what it sends.</p>
-              <span class="tag">Coming soon</span>
-            </div>
-          </div>
-        </section>
-
-        <section id="private">
+      <section id="private" class="band ink">
+        <div class="bar">
           <h2>Private by design</h2>
           <p class="lead">The free version sends nothing from your browser. There is no account, no analytics and no remote configuration.</p>
-          <ul class="plain">
+          <ul class="private">
             <li>It asks for storage, for your settings, and alarms, for the optional schedule, plus access to the sites you visit so that it can hide content on them.</li>
-            <li>The blocklists ship inside the extension and are looked up on your device.</li>
-            <li>The code is open source under the GPL, version 3 or later.</li>
+            <li>The lists ship inside the extension and are looked up on your device.</li>
+            <li>Every list it uses is open and credited.</li>
           </ul>
-        </section>
-      </main>
+        </div>
+      </section>
+    </main>
 
-      <footer>
+    <footer class="site">
+      <div class="bar">
+        <p class="sign"><img src="/icon-192.png" alt="" width="22" height="22" />Real Stuff, made by Resilabs.</p>
         <nav aria-label="Footer">
           <a href="/guides">Guides</a>
           <a href="/faq">FAQ</a>
           <a href="/privacy">Privacy policy</a>
           <a href="mailto:tarun@resilabs.com">Contact</a>
         </nav>
-        <p>Real Stuff is made by Resilabs. Free, with no account and no analytics. Pro is coming soon.</p>
-      </footer>
-    </div>
+      </div>
+    </footer>
+    <script>
+      (function () {
+        var sheet = document.getElementById('sheet');
+        var button = document.querySelector('.toggle');
+        var caption = document.querySelector('.caption-text');
+        if (!sheet || !button) return;
+        var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        function set(on) {
+          sheet.setAttribute('data-state', on ? 'on' : 'off');
+          button.setAttribute('aria-pressed', on ? 'true' : 'false');
+          button.textContent = on ? 'Turn Real Stuff off' : 'Turn Real Stuff on';
+          if (caption) caption.textContent = 'A Google results page with Real Stuff ' + (on ? 'on.' : 'off.');
+        }
+        button.addEventListener('click', function () {
+          set(sheet.getAttribute('data-state') !== 'on');
+        });
+        if (still || !('IntersectionObserver' in window)) return;
+        // One moment: show the page as Google serves it, then strike the AI out once the sheet is in view.
+        sheet.classList.add('instant');
+        set(false);
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () { sheet.classList.remove('instant'); });
+        });
+        var seen = new IntersectionObserver(function (entries) {
+          if (!entries[0].isIntersecting) return;
+          seen.disconnect();
+          setTimeout(function () { set(true); }, 650);
+        }, { threshold: 0.6 });
+        seen.observe(sheet);
+      })();
+    </script>
   </body>
 </html>

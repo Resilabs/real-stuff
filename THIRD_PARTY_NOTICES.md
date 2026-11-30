@@ -1,7 +1,7 @@
 # Third-party data in this build
 
-The code in this repository was written for this project and is licensed under
-GPL-3.0-or-later (see LICENSE). The blocklists under `data/generated/` are
+The code in this repository was written for this project and is proprietary
+(see LICENSE). The blocklists under `data/generated/` are
 compiled from the open lists below by `npm run data`, and each keeps its own
 licence. Exact versions are pinned in `data/generated/sources.lock.json`.
 

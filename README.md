@@ -176,6 +176,7 @@ public release (docs/OPEN_QUESTIONS.md).
 
 ## Licence
 
-The code is licensed under the GNU General Public License, version 3 or (at
-your option) any later version. See [LICENSE](LICENSE). The bundled lists keep
-their own licences, as set out in THIRD_PARTY_NOTICES.md.
+Real Stuff is closed source. All rights reserved by Resilabs; see
+[LICENSE](LICENSE). The bundled lists keep their own licences, as set out in
+THIRD_PARTY_NOTICES.md, and the website's fonts are under the SIL Open Font
+License.

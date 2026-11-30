@@ -18,12 +18,15 @@
     <meta property="og:image:alt" content="Real Stuff: hide the AI slop, keep the real stuff." />
     <meta property="og:locale" content="en_US" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#f6f6f7" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#17171a" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#fcfcfa" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#12162b" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png" />
     <link rel="icon" href="/favicon-96.png" sizes="96x96" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href="/fonts/libre-caslon-display-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/schibsted-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
+    <script>document.documentElement.classList.add('js')</script>
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -79,105 +82,109 @@
     }
     </script>
   </head>
-  <body>
+  <body class="doc-page">
     <a class="skip" href="#main">Skip to content</a>
-    <div class="wrap">
-      <header class="top">
-        <a class="brand" href="/"><img src="/icon-192.png" alt="" width="32" height="32" />Real Stuff</a>
+    <header class="site">
+      <div class="bar">
+        <a class="brand" href="/"><img src="/icon-192.png" alt="" width="30" height="30" />Real Stuff</a>
         <nav aria-label="Main">
           <a href="/#hides">What it hides</a>
           <a href="/guides">Guides</a>
           <a href="/faq">FAQ</a>
           <a href="/privacy">Privacy</a>
         </nav>
-      </header>
+      </div>
+    </header>
 
-      <main id="main">
+    <main id="main">
+      <div class="bar">
         <article class="doc">
           <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <span aria-current="page">Privacy policy</span></nav>
           <h1>Privacy policy</h1>
           <p class="meta">Real Stuff browser extension, published by Resilabs. Effective: 30 November 2026.</p>
 
           <p>
-            <strong>In short: Real Stuff does not collect, send, sell or share any data.</strong> Everything it does happens in
-            your browser, on your device.
+          <strong>In short: Real Stuff does not collect, send, sell or share any data.</strong> Everything it does happens in
+          your browser, on your device.
           </p>
 
           <h2>What the extension reads</h2>
           <p>
-            To hide AI answers, AI features and AI-made content, Real Stuff looks at the pages you open: their text, labels
-            and structure. This happens inside your browser. The pages you visit, and what is on them, are never sent to us
-            or to anyone else.
+          To hide AI answers, AI features and AI-made content, Real Stuff looks at the pages you open: their text, labels
+          and structure. This happens inside your browser. The pages you visit, and what is on them, are never sent to us
+          or to anyone else.
           </p>
 
           <h2>What it stores, and where</h2>
           <p>Real Stuff keeps the following in your browser's own extension storage:</p>
           <ul>
-            <li>Your settings: which switches are on, the keyword mode and the schedule.</li>
-            <li>Your own lists: keywords, YouTube channels, phrases that are never an AI mention, sites you chose not to filter, and rules you wrote.</li>
-            <li>
-              Statistics: how many items were hidden, by day, by group of sites (such as "YouTube" or "Other sites") and
-              by type of content. Counts only: no page address and no host name is recorded. You can reset them at any
-              time in the settings.
-            </li>
+          <li>Your settings: which switches are on, the keyword mode and the schedule.</li>
+          <li>Your own lists: keywords, YouTube channels, phrases that are never an AI mention, sites you chose not to filter, and rules you wrote.</li>
+          <li>
+          Statistics: how many items were hidden, by day, by group of sites (such as "YouTube" or "Other sites") and
+          by type of content. Counts only: no page address and no host name is recorded. You can reset them at any
+          time in the settings.
+          </li>
           </ul>
           <p>
-            Settings use the browser's sync storage. If you have turned on sync in your browser, the browser copies them
-            between your own devices through your browser account. We have no access to that data. Everything else stays on
-            the device. Removing the extension removes all of it.
+          Settings use the browser's sync storage. If you have turned on sync in your browser, the browser copies them
+          between your own devices through your browser account. We have no access to that data. Everything else stays on
+          the device. Removing the extension removes all of it.
           </p>
 
           <h2>What it sends</h2>
           <p>
-            Nothing. The extension makes no network requests of its own. There are no accounts, no analytics, no
-            advertising, no tracking and no remote configuration. The blocklists it uses are part of the extension package
-            and change only when the extension itself is updated through the store.
+          Nothing. The extension makes no network requests of its own. There are no accounts, no analytics, no
+          advertising, no tracking and no remote configuration. The blocklists it uses are part of the extension package
+          and change only when the extension itself is updated through the store.
           </p>
 
           <h2>Permissions</h2>
           <ul>
-            <li><strong>Storage</strong>, to keep the settings, lists and statistics described above.</li>
-            <li><strong>Alarms</strong>, to check once a minute whether your optional schedule has started or ended.</li>
-            <li>
-              <strong>Access to the sites you visit</strong>, because AI features and AI-made content can appear on any site.
-              The access is used only to find and hide that content on the page in front of you.
-            </li>
+          <li><strong>Storage</strong>, to keep the settings, lists and statistics described above.</li>
+          <li><strong>Alarms</strong>, to check once a minute whether your optional schedule has started or ended.</li>
+          <li>
+          <strong>Access to the sites you visit</strong>, because AI features and AI-made content can appear on any site.
+          The access is used only to find and hide that content on the page in front of you.
+          </li>
           </ul>
 
           <h2>Third parties</h2>
           <p>
-            No data is shared with third parties, because none is collected. The bundled blocklists come from open,
-            community-maintained projects, which are credited in the extension and its source code. Those projects receive
-            nothing from your browser.
+          No data is shared with third parties, because none is collected. The bundled blocklists come from open,
+          community-maintained projects, which are credited in the extension. Those projects receive
+          nothing from your browser.
           </p>
 
           <h2>This website</h2>
           <p>
-            This website uses no cookies, no analytics and no tracking. It is hosted by Vercel, which processes standard
-            request data, such as IP addresses, to deliver the pages and protect the site.
+          This website uses no cookies, no analytics and no tracking. It is hosted by Vercel, which processes standard
+          request data, such as IP addresses, to deliver the pages and protect the site.
           </p>
 
           <h2>Changes to this policy</h2>
           <p>
-            If a later version adds a feature that sends anything from your browser, such as an optional check of posts by a
-            classifier service, this policy will be updated before that version is released. Any such feature will stay off
-            until you switch it on, and the settings will say exactly what it sends.
+          If a later version adds a feature that sends anything from your browser, such as an optional check of posts by a
+          classifier service, this policy will be updated before that version is released. Any such feature will stay off
+          until you switch it on, and the settings will say exactly what it sends.
           </p>
 
           <h2>Contact</h2>
           <p>Questions about this policy: <a href="mailto:tarun@resilabs.com">tarun@resilabs.com</a>.</p>
         </article>
-      </main>
+      </div>
+    </main>
 
-      <footer>
+    <footer class="site">
+      <div class="bar">
+        <p class="sign"><img src="/icon-192.png" alt="" width="22" height="22" />Real Stuff, made by Resilabs.</p>
         <nav aria-label="Footer">
           <a href="/guides">Guides</a>
           <a href="/faq">FAQ</a>
           <a href="/privacy">Privacy policy</a>
           <a href="mailto:tarun@resilabs.com">Contact</a>
         </nav>
-        <p>Real Stuff is made by Resilabs. Free, with no account and no analytics. Pro is coming soon.</p>
-      </footer>
-    </div>
+      </div>
+    </footer>
   </body>
 </html>

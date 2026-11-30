@@ -45,8 +45,6 @@ Tick a box by changing `[ ]` to `[x]`.
       both and submit https://realstuff.online/sitemap.xml. Search Console
       verification is also what lets the store show the site as the official
       address. Bing also powers the web answers in Microsoft Copilot.
-- [ ] When the repository goes public, add a "Source code" link back to the
-      footer of both pages in `site/`.
 - [ ] **Developer account.** Register with an email you will keep (it cannot
       be changed later), pay the one-time fee, set the publisher name and
       confirm a contact email.
@@ -54,7 +52,7 @@ Tick a box by changing `[ ]` to `[x]`.
       (`store/LISTING.md` says which).
 - [ ] **Your calls.** How the README describes authorship; whether to take
       legal advice before going public, since the selectors were learned from
-      another extension; when the repository goes public.
+      another extension.
 - [ ] **Let Actions open pull requests.** In the organisation's Actions
       settings. The weekly list update pushes a branch and then fails to open
       its pull request without it.
@@ -70,8 +68,8 @@ Tick a box by changing `[ ]` to `[x]`.
 - [ ] Publish to a private list of testers first. Then switch to public.
       Review usually takes days and can take weeks for a new publisher whose
       extension runs on every site.
-- [ ] After the listing is live: put its address on the site's button, and
-      make the repository public if that was the decision.
+- [ ] After the listing is live: put its address on the site's "Add to
+      Chrome" buttons (one in the home page's hero, one in each guide).
 
 ## After launch
 

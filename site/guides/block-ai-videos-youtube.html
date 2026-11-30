@@ -18,12 +18,15 @@
     <meta property="og:image:alt" content="Real Stuff: hide the AI slop, keep the real stuff." />
     <meta property="og:locale" content="en_US" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#f6f6f7" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#17171a" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#fcfcfa" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#12162b" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png" />
     <link rel="icon" href="/favicon-96.png" sizes="96x96" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href="/fonts/libre-caslon-display-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/schibsted-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
+    <script>document.documentElement.classList.add('js')</script>
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -61,7 +64,6 @@
             "price": "0",
             "priceCurrency": "USD"
           },
-          "license": "https://www.gnu.org/licenses/gpl-3.0.html",
           "publisher": {
             "@id": "https://realstuff.online/#organization"
           },
@@ -124,21 +126,23 @@
     }
     </script>
   </head>
-  <body>
+  <body class="doc-page">
     <a class="skip" href="#main">Skip to content</a>
-    <div class="wrap">
-      <header class="top">
-        <a class="brand" href="/"><img src="/icon-192.png" alt="" width="32" height="32" />Real Stuff</a>
+    <header class="site">
+      <div class="bar">
+        <a class="brand" href="/"><img src="/icon-192.png" alt="" width="30" height="30" />Real Stuff</a>
         <nav aria-label="Main">
           <a href="/#hides">What it hides</a>
           <a href="/guides">Guides</a>
           <a href="/faq">FAQ</a>
           <a href="/privacy">Privacy</a>
         </nav>
-      </header>
+      </div>
+    </header>
 
-      <main id="main">
-        <article class="doc guide">
+    <main id="main">
+      <div class="bar">
+        <article class="doc">
           <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <a href="/guides">Guides</a> <span aria-hidden="true">/</span> <span aria-current="page">How to block AI-generated videos on YouTube</span></nav>
           <h1>How to block AI-generated videos on YouTube</h1>
           <p class="meta">Updated <time datetime="2026-11-30">30 November 2026</time></p>
@@ -183,11 +187,11 @@
 
           <aside class="callout">
             <p><strong>Real Stuff</strong> is free, needs no account and sends nothing from your browser. Pro, with remote classifiers, is coming soon.</p>
-            <p class="cta-row">
-            <!-- Replace href with the Chrome Web Store address and remove aria-disabled and the note once the listing is live. -->
-            <a class="cta" href="#" aria-disabled="true">Add to Chrome</a>
-            <span class="note">Coming soon to the Chrome Web Store.</span>
-          </p>
+            <div class="install">
+            <!-- Once the listing is live: put the Chrome Web Store address in href, remove aria-disabled, and drop the note. -->
+            <a class="button" href="#" aria-disabled="true">Add to Chrome</a>
+            <p class="note">Coming soon to the Chrome Web Store.</p>
+          </div>
           </aside>
 
           <h2 id="sources">Sources</h2>
@@ -197,19 +201,25 @@
             <li><a href="https://thenextweb.com/news/youtube-ai-slop-crackdown-faceless-creators-collateral-damage" rel="noopener">The Next Web: YouTube&#x27;s AI slop purge</a></li>
           </ul>
 
-          <p class="more">More guides: <a href="/guides/hide-google-ai-overviews">How to hide Google AI Overviews</a> · <a href="/guides/filter-ai-music-spotify">How to filter out AI music on Spotify</a></p>
+          <h2 id="more">More guides</h2>
+          <ul>
+            <li><a href="/guides/hide-google-ai-overviews">How to hide Google AI Overviews</a></li>
+            <li><a href="/guides/filter-ai-music-spotify">How to filter out AI music on Spotify</a></li>
+          </ul>
         </article>
-      </main>
+      </div>
+    </main>
 
-      <footer>
+    <footer class="site">
+      <div class="bar">
+        <p class="sign"><img src="/icon-192.png" alt="" width="22" height="22" />Real Stuff, made by Resilabs.</p>
         <nav aria-label="Footer">
           <a href="/guides">Guides</a>
           <a href="/faq">FAQ</a>
           <a href="/privacy">Privacy policy</a>
           <a href="mailto:tarun@resilabs.com">Contact</a>
         </nav>
-        <p>Real Stuff is made by Resilabs. Free, with no account and no analytics. Pro is coming soon.</p>
-      </footer>
-    </div>
+      </div>
+    </footer>
   </body>
 </html>

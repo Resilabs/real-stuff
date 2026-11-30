@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Browser extension that hides AI-made and AI-related content across the web",
-  "license": "GPL-3.0-or-later",
+  "license": "UNLICENSED",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
