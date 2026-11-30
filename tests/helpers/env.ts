@@ -4,7 +4,7 @@
  * and a helper that builds a PageContext for a host.
  */
 import { vi } from 'vitest';
-import { PageContext, type ContextOptions } from '../../src/engine/context';
+import { PageContext, resetPageMemory, type ContextOptions } from '../../src/engine/context';
 import { classifyHost } from '../../src/shared/hosts';
 import type { Request } from '../../src/shared/messages';
 import { DEFAULT_LISTS, DEFAULT_SETTINGS, type Settings, type UserLists } from '../../src/shared/settings';
@@ -14,13 +14,14 @@ export interface FakeWorker {
   listed: Set<string>;
   /** Values that are listed only on the stricter lists (answered for "wide" lookups). */
   wideListed: Set<string>;
-  counts: { n: number; kind: string; platform: string }[];
+  counts: { n: number; kind: string; platform: string; again?: boolean }[];
   requests: Request[];
   /** Stand-in for the Pro classifier: a score for a text, or null for no verdict. */
   classifier: ((text: string) => number | null) | null;
 }
 
 export function installChrome(): FakeWorker {
+  resetPageMemory(); // each test starts on a fresh page
   const worker: FakeWorker = { listed: new Set(), wideListed: new Set(), counts: [], requests: [], classifier: null };
   const store: Record<string, unknown> = {};
   const area = {
@@ -51,7 +52,7 @@ export function installChrome(): FakeWorker {
               }),
             };
           case 'count':
-            worker.counts.push({ n: request.n, kind: request.kind, platform: request.platform });
+            worker.counts.push({ n: request.n, kind: request.kind, platform: request.platform, ...(request.again ? { again: true } : {}) });
             return { ok: true };
           case 'cosmetic':
             return { rules: [] };

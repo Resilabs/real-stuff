@@ -1,5 +1,6 @@
 import { overrideExpired, type ScheduleOverride } from '../shared/gate';
 import type { Request, ResponseMap } from '../shared/messages';
+import { PRO_BUILD } from '../shared/edition';
 import { loadPro } from '../shared/pro';
 import { STORAGE_KEYS, loadSettings } from '../shared/settings';
 import { addToStats, emptyStats, normalizeStats, snapshot, type StatsData } from '../shared/stats';
@@ -93,9 +94,13 @@ async function handle(request: Request, sender: chrome.runtime.MessageSender): P
       return { hits: await lookup(request.kind, request.values.slice(0, 500), request.wide === true) };
 
     case 'count': {
-      const stats = await getStats();
-      addToStats(stats, { host: request.host, platform: request.platform, kind: request.kind, n: request.n }, new Date());
-      scheduleFlush();
+      // "again" marks items that were already counted before filtering was switched off and on:
+      // they belong on the badge, and must not be added to the statistics a second time.
+      if (!request.again) {
+        const stats = await getStats();
+        addToStats(stats, { platform: request.platform, kind: request.kind, n: request.n }, new Date());
+        scheduleFlush();
+      }
       const tabId = sender.tab?.id;
       if (tabId !== undefined) await addToTabCount(tabId, request.n);
       return { ok: true };
@@ -189,6 +194,7 @@ function ensureAlarm(): void {
   void chrome.alarms.get(SCHEDULE_ALARM).then((existing) => {
     if (!existing) void chrome.alarms.create(SCHEDULE_ALARM, { periodInMinutes: 1 });
   });
+  if (!PRO_BUILD) return;
   void chrome.alarms.get(LICENCE_ALARM).then((existing) => {
     if (!existing) void chrome.alarms.create(LICENCE_ALARM, { delayInMinutes: 5, periodInMinutes: 720 });
   });

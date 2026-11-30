@@ -45,6 +45,13 @@ export function removeStyle(id: string): void {
 }
 
 /**
+ * Elements whose hiding has already been reported during this page's life.
+ * It outlives a Hider, so switching filtering off and on again does not add
+ * the same items to the statistics twice.
+ */
+const reported = new WeakSet<Element>();
+
+/**
  * Hides elements by tagging them with an attribute that a single stylesheet
  * rule targets. Nothing is removed from the page, so everything can be shown
  * again the moment the user switches filtering off.
@@ -55,7 +62,15 @@ export class Hider {
   /** Elements inside shadow trees, which the page-level stylesheet cannot reach: [value, priority] of their inline display. */
   private inline = new Map<HTMLElement, [string, string]>();
 
-  constructor(private readonly onNew: (count: number, kind: ContentKind, reason: HideReason) => void) {}
+  /** `fresh` is false for an element that was already reported earlier in this page's life. */
+  constructor(private readonly onNew: (count: number, kind: ContentKind, reason: HideReason, fresh: boolean) => void) {}
+
+  private report(target: Element, kind: ContentKind, reason: HideReason): void {
+    this.counted.add(target);
+    const fresh = !reported.has(target);
+    reported.add(target);
+    this.onNew(1, kind, reason, fresh);
+  }
 
   install(): void {
     ensureStyle(STYLE_ID, BASE_CSS);
@@ -72,18 +87,14 @@ export class Hider {
     this.hidden.add(target);
     this.hideInShadowTree(target);
     if (already) return false;
-    if (!this.counted.has(target)) {
-      this.counted.add(target);
-      this.onNew(1, kind, reason);
-    }
+    if (!this.counted.has(target)) this.report(target, kind, reason);
     return true;
   }
 
   /** Count an element that a stylesheet rule hides for us. Returns true when it is new. */
   note(target: Element, kind: ContentKind, reason: HideReason = 'rule'): boolean {
     if (this.counted.has(target)) return false;
-    this.counted.add(target);
-    this.onNew(1, kind, reason);
+    this.report(target, kind, reason);
     return true;
   }
 
@@ -116,6 +127,7 @@ export class Hider {
   forget(target: Element): void {
     this.reveal(target);
     this.counted.delete(target);
+    reported.delete(target);
   }
 
   /** Hidden elements that are still part of the page. */

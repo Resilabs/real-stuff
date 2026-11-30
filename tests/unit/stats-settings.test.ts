@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LIMITS, normalizeLists, normalizeSchedule, normalizeSettings } from '../../src/shared/settings';
-import { KEEP_DAYS, RECENT_LIMIT, addToStats, dayKey, emptyStats, normalizeStats, snapshot } from '../../src/shared/stats';
+import { KEEP_DAYS, addToStats, dayKey, emptyStats, normalizeStats, snapshot } from '../../src/shared/stats';
 import { namesIn } from '../../src/sites/music';
 
 describe('settings', () => {
@@ -51,8 +51,8 @@ describe('stats', () => {
   it('counts per day, platform and kind', () => {
     const stats = emptyStats(0);
     const wed = new Date(2026, 10, 25, 12, 0);
-    addToStats(stats, { host: 'youtube.com', platform: 'YouTube', kind: 'video', n: 3 }, wed);
-    addToStats(stats, { host: 'x.com', platform: 'X', kind: 'post', n: 2 }, wed);
+    addToStats(stats, { platform: 'YouTube', kind: 'video', n: 3 }, wed);
+    addToStats(stats, { platform: 'X', kind: 'post', n: 2 }, wed);
     expect(stats.total).toBe(5);
     expect(stats.days[dayKey(wed)]).toBe(5);
     expect(stats.byPlatform).toEqual({ YouTube: 3, X: 2 });
@@ -61,12 +61,12 @@ describe('stats', () => {
 
   it('reports today, this ISO week and this calendar month', () => {
     const stats = emptyStats(0);
-    addToStats(stats, { host: 'a', platform: 'A', kind: 'post', n: 1 }, new Date(2026, 10, 1, 9, 0)); // Sunday 1 Nov
-    addToStats(stats, { host: 'a', platform: 'A', kind: 'post', n: 10 }, new Date(2026, 10, 22, 9, 0)); // Sunday, previous week
-    addToStats(stats, { host: 'a', platform: 'A', kind: 'post', n: 100 }, new Date(2026, 10, 23, 9, 0)); // Monday, this week
-    addToStats(stats, { host: 'a', platform: 'A', kind: 'post', n: 1000 }, new Date(2026, 9, 31, 9, 0)); // October
+    addToStats(stats, { platform: 'A', kind: 'post', n: 1 }, new Date(2026, 10, 1, 9, 0)); // Sunday 1 Nov
+    addToStats(stats, { platform: 'A', kind: 'post', n: 10 }, new Date(2026, 10, 22, 9, 0)); // Sunday, previous week
+    addToStats(stats, { platform: 'A', kind: 'post', n: 100 }, new Date(2026, 10, 23, 9, 0)); // Monday, this week
+    addToStats(stats, { platform: 'A', kind: 'post', n: 1000 }, new Date(2026, 9, 31, 9, 0)); // October
     const now = new Date(2026, 10, 25, 12, 0);
-    addToStats(stats, { host: 'a', platform: 'A', kind: 'post', n: 5 }, now);
+    addToStats(stats, { platform: 'A', kind: 'post', n: 5 }, now);
     const snap = snapshot(stats, now);
     expect(snap.today).toBe(5);
     expect(snap.week).toBe(105);
@@ -77,11 +77,18 @@ describe('stats', () => {
   it('bounds its own size', () => {
     const stats = emptyStats(0);
     for (let day = 0; day < 120; day++) {
-      addToStats(stats, { host: 'a', platform: 'A', kind: 'post', n: 1 }, new Date(2026, 0, 1 + day, 12, 0));
+      addToStats(stats, { platform: 'A', kind: 'post', n: 1 }, new Date(2026, 0, 1 + day, 12, 0));
     }
     expect(Object.keys(stats.days).length).toBeLessThanOrEqual(KEEP_DAYS);
-    expect(stats.recent.length).toBeLessThanOrEqual(RECENT_LIMIT);
     expect(stats.total).toBe(120);
+  });
+
+  it('keeps counts only, and drops the list of recent sites that older versions stored', () => {
+    const stats = normalizeStats({ total: 3, recent: [{ host: 'example.org', at: 1, platform: 'Other sites', kind: 'item', n: 3 }] });
+    expect(stats).not.toHaveProperty('recent');
+    addToStats(stats, { platform: 'Other sites', kind: 'item', n: 1 }, new Date(2026, 0, 1));
+    expect(JSON.stringify(stats)).not.toContain('example.org');
+    expect(stats.total).toBe(4);
   });
 
   it('survives broken stored data', () => {

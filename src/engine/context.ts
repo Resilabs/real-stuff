@@ -19,6 +19,14 @@ import { showHiddenBar } from './overlay';
 import { Scanner } from './scanner';
 
 const LOOKUP_FLUSH_MS = 15;
+
+/** Warnings already reported during this page's life. Like the hider's record, it outlives a context. */
+const reportedWarnings = new Map<string, number>();
+
+/** Forget what was reported, as a fresh page load would. For tests. */
+export function resetPageMemory(): void {
+  reportedWarnings.clear();
+}
 const REVIEW_FLUSH_MS = 300;
 
 /** A post waiting for the classifier's opinion. */
@@ -62,6 +70,8 @@ export class PageContext {
   /** Targets hidden by filter(), so a later "show" verdict never reveals something another layer hid. */
   private filtered = new WeakSet<Element>();
   private hiddenCount = 0;
+  /** Warnings shown by this context, by page address and kind. */
+  private warnings = new Map<string, number>();
   private alive = true;
   /** Pro: whether posts on this page are sent to the classifier. */
   private readonly reviewing: boolean;
@@ -84,7 +94,7 @@ export class PageContext {
     this.custom = hasFeature(settings, 'customLists') ? compileCustomKeywords(lists.keywords) : null;
     this.allow = compileAllowPhrases(lists.allowPhrases);
     this.textRules = this.computeTextRules();
-    this.hider = new Hider((n, kind, reason) => this.tally(n, kind, reason));
+    this.hider = new Hider((n, kind, reason, fresh) => this.tally(n, kind, reason, fresh));
     this.scanner.onScan = (ms) => {
       this.scans++;
       this.scanMsTotal += ms;
@@ -97,12 +107,31 @@ export class PageContext {
     return this.hiddenCount;
   }
 
-  /** Record `n` blocked items. Warnings shown over a player pass no reason. */
-  tally(n: number, kind: ContentKind, reason = 'warning'): void {
+  /**
+   * Record `n` blocked items. Warnings shown over a player pass no reason.
+   * `fresh` is false for items that were already counted earlier in this
+   * page's life: they show on the badge but are not added to statistics again.
+   */
+  tally(n: number, kind: ContentKind, reason = 'warning', fresh = true): void {
     this.hiddenCount += n;
     const key = `${reason}/${kind}`;
     this.hides.set(key, (this.hides.get(key) ?? 0) + n);
-    post({ t: 'count', n, platform: this.site.platform, kind, host: this.host });
+    if (reason === 'warning') fresh = this.newWarning(kind, n);
+    post({ t: 'count', n, platform: this.site.platform, kind, host: this.host, ...(fresh ? {} : { again: true }) });
+  }
+
+  /**
+   * A warning is tied to the page it is shown on, not to an element. It counts
+   * once per address: showing it again after filtering was switched off and on
+   * is not a new one.
+   */
+  private newWarning(kind: ContentKind, n: number): boolean {
+    const key = `${location.pathname}${location.search}|${kind}`;
+    const shown = (this.warnings.get(key) ?? 0) + n;
+    this.warnings.set(key, shown);
+    if (shown <= (reportedWarnings.get(key) ?? 0)) return false;
+    reportedWarnings.set(key, shown);
+    return true;
   }
 
   /** Set the page count after an in-app navigation, without adding to statistics. */

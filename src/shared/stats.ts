@@ -1,9 +1,12 @@
-/** Statistics model. The background worker is the only writer. */
+/**
+ * Statistics model. The background worker is the only writer.
+ *
+ * Only counts are kept: by day, by group of sites and by type of content. No
+ * address, host name or time of any page is recorded.
+ */
 
-export interface RecentEntry {
-  /** epoch ms */
-  at: number;
-  host: string;
+export interface StatsEntry {
+  /** A group of sites, such as "YouTube" or "Other sites". Never a host name. */
   platform: string;
   kind: string;
   n: number;
@@ -15,7 +18,6 @@ export interface StatsData {
   days: Record<string, number>;
   byPlatform: Record<string, number>;
   byKind: Record<string, number>;
-  recent: RecentEntry[];
   since: number;
 }
 
@@ -26,10 +28,9 @@ export interface StatsSnapshot extends StatsData {
 }
 
 export const KEEP_DAYS = 62;
-export const RECENT_LIMIT = 30;
 
 export function emptyStats(now = Date.now()): StatsData {
-  return { total: 0, days: {}, byPlatform: {}, byKind: {}, recent: [], since: now };
+  return { total: 0, days: {}, byPlatform: {}, byKind: {}, since: now };
 }
 
 export function dayKey(date: Date): string {
@@ -48,12 +49,11 @@ export function normalizeStats(raw: unknown): StatsData {
     days: r.days && typeof r.days === 'object' ? { ...r.days } : {},
     byPlatform: r.byPlatform && typeof r.byPlatform === 'object' ? { ...r.byPlatform } : {},
     byKind: r.byKind && typeof r.byKind === 'object' ? { ...r.byKind } : {},
-    recent: Array.isArray(r.recent) ? r.recent.slice(0, RECENT_LIMIT) : [],
     since: Number.isFinite(r.since) ? (r.since as number) : base.since,
   };
 }
 
-export function addToStats(stats: StatsData, entry: Omit<RecentEntry, 'at'>, now: Date): void {
+export function addToStats(stats: StatsData, entry: StatsEntry, now: Date): void {
   const n = Math.max(0, Math.floor(entry.n));
   if (n === 0) return;
   stats.total += n;
@@ -61,15 +61,6 @@ export function addToStats(stats: StatsData, entry: Omit<RecentEntry, 'at'>, now
   stats.days[key] = (stats.days[key] ?? 0) + n;
   stats.byPlatform[entry.platform] = (stats.byPlatform[entry.platform] ?? 0) + n;
   stats.byKind[entry.kind] = (stats.byKind[entry.kind] ?? 0) + n;
-
-  const head = stats.recent[0];
-  if (head && head.host === entry.host && head.kind === entry.kind && now.getTime() - head.at < 60_000) {
-    head.n += n;
-    head.at = now.getTime();
-  } else {
-    stats.recent.unshift({ ...entry, n, at: now.getTime() });
-    if (stats.recent.length > RECENT_LIMIT) stats.recent.length = RECENT_LIMIT;
-  }
 
   const keys = Object.keys(stats.days).sort();
   while (keys.length > KEEP_DAYS) delete stats.days[keys.shift() as string];

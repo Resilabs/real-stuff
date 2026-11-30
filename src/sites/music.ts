@@ -225,7 +225,7 @@ function runService(ctx: PageContext, service: MusicService): void {
     const button = service.next(player);
     if (!button || button.hasAttribute('disabled') || button.getAttribute('aria-disabled') === 'true') return;
     skips.push(now);
-    ctx.tally(1, 'track');
+    ctx.tally(1, 'track', 'skip'); // an event, not a warning: every skip counts
     click(button);
   };
 

@@ -1,14 +1,36 @@
-// Build script: bundles the TypeScript entry points and copies static files into dist/.
-//   node build.mjs            production build
-//   node build.mjs --watch    rebuild on change
+// Build script: bundles the TypeScript entry points and copies static files.
+//   node build.mjs               the public build, in dist/: what goes to the store. No Pro.
+//   node build.mjs --pro         the same code with Real Stuff Pro, for development
+//   node build.mjs --out <dir>   write somewhere other than dist/
+//   node build.mjs --watch       rebuild on change
 import { build, context } from 'esbuild';
+import { existsSync } from 'node:fs';
 import { cp, mkdir, readFile, rm, writeFile, access } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-const out = path.join(root, 'dist');
-const watch = process.argv.includes('--watch');
+const args = process.argv.slice(2);
+const watch = args.includes('--watch');
+const pro = args.includes('--pro');
+const outAt = args.indexOf('--out');
+const out = path.resolve(root, outAt >= 0 ? (args[outAt + 1] ?? 'dist') : 'dist');
+
+/**
+ * The public build has no Pro. Wherever a source file has a ".public.ts" twin
+ * next to it, the public build takes the twin: settings loses the Pro section
+ * and the module that talks to a classifier service is replaced by an inert
+ * one, so the package holds no code that could send anything anywhere.
+ */
+const publicEdition = {
+  name: 'public-edition',
+  setup(builder) {
+    builder.onResolve({ filter: /^\.\.?\// }, (found) => {
+      const twin = `${path.resolve(found.resolveDir, found.path)}.public.ts`;
+      return existsSync(twin) ? { path: twin } : undefined;
+    });
+  },
+};
 
 const common = {
   bundle: true,
@@ -17,6 +39,7 @@ const common = {
   logLevel: 'info',
   sourcemap: watch ? 'inline' : false,
   minify: false, // readable output makes store review and debugging easier
+  plugins: pro ? [] : [publicEdition],
 };
 
 const bundles = [
@@ -48,15 +71,28 @@ async function copyStatic() {
   await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
 }
 
+/** A public package must not be able to reach a classifier. Fail the build if it could. */
+async function checkPublic() {
+  const worker = await readFile(path.join(out, 'background.js'), 'utf8');
+  const remote = worker.split('fetch(').slice(1).filter((rest) => !rest.startsWith('chrome.runtime.getURL('));
+  if (remote.length > 0 || worker.includes('Bearer')) {
+    throw new Error('The public build contains code that calls a remote service. Check the ".public.ts" twins.');
+  }
+  const settings = await readFile(path.join(out, 'options.js'), 'utf8');
+  if (settings.includes('Licence key')) throw new Error('The public build still contains the Pro settings section.');
+}
+
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
 await copyStatic();
 
 const options = bundles.map((bundle) => ({ ...common, ...bundle, outdir: out, absWorkingDir: root }));
+const where = path.relative(root, out) || '.';
 if (watch) {
   for (const option of options) await (await context(option)).watch();
-  console.log('watching for changes (static files are copied once at start)');
+  console.log(`watching for changes in ${where}/ (static files are copied once at start)`);
 } else {
   await Promise.all(options.map((option) => build(option)));
-  console.log('built dist/');
+  if (!pro) await checkPublic();
+  console.log(`built ${where}/ (${pro ? 'with Pro, for development' : 'public build, no Pro'})`);
 }
