@@ -25,7 +25,7 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preload" href="/fonts/libre-caslon-display-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/schibsted-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/style.css?v=a273afd6db" />
+    <link rel="stylesheet" href="/style.css?v=5cf801ed65" />
     <script>document.documentElement.classList.add('js')</script>
     <script type="application/ld+json">
     {
@@ -124,42 +124,101 @@
             </ul>
           </div>
           <figure class="proof" aria-labelledby="proof-caption">
+            <div class="scene-tabs" role="tablist" aria-label="Pages in the demo">
+              <button class="scene-tab" type="button" role="tab" id="tab-search" aria-controls="scene-search" aria-selected="true" tabindex="0" data-on="Google search with Real Stuff on." data-off="Google search with Real Stuff off.">Search</button>
+              <button class="scene-tab" type="button" role="tab" id="tab-images" aria-controls="scene-images" aria-selected="false" tabindex="-1" data-on="Google Images with Real Stuff on." data-off="Google Images with Real Stuff off.">Images</button>
+              <button class="scene-tab" type="button" role="tab" id="tab-videos" aria-controls="scene-videos" aria-selected="false" tabindex="-1" data-on="YouTube with Real Stuff on." data-off="YouTube with Real Stuff off.">Videos</button>
+              <button class="scene-tab" type="button" role="tab" id="tab-news" aria-controls="scene-news" aria-selected="false" tabindex="-1" data-on="A news site, with the news setting on." data-off="A news site with Real Stuff off.">News</button>
+            </div>
             <div class="sheet" data-state="on" id="sheet">
-              <div class="sheet-search"><span class="glass" aria-hidden="true"></span>how do vaccines work</div>
-              <div class="sheet-tabs" aria-hidden="true">
-                <span class="current">All</span>
-                <span class="struck">AI Mode<svg class="strike" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M1 7.5 C 16 5.5, 31 8.5, 48 6.4 S 80 5.2, 99 6.8" /></svg></span>
-                <span>Images</span>
-                <span>Videos</span>
-                <span>News</span>
-              </div>
-              <div class="ai-wrap">
-                <div class="ai">
-                  <div class="ai-inner">
-                    <p class="ai-label"><span class="spark" aria-hidden="true"></span>AI Overview</p>
-                    <p class="ai-text">Vaccines work by training the immune system to recognise a germ, so that it can respond
-                      quickly later. Most vaccines contain a weakened or inactive part of a germ, which prompts the body to
-                      make antibodies, and this protection can last for years.</p>
-                    <svg class="slash" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M4 92 C 30 66, 52 44, 96 6" /></svg>
+              <div class="scenes">
+              <div class="scene scene-search" id="scene-search" role="tabpanel" aria-labelledby="tab-search">
+                <p class="sr-only">On Google search, Real Stuff strikes out the AI Mode tab and hides the AI Overview, so the first thing you see is a real result.</p>
+                <div class="mock" aria-hidden="true">
+                  <div class="sheet-search"><span class="glass"></span>how do vaccines work</div>
+                  <div class="sheet-tabs"><span class="current">All</span><span class="struck">AI Mode<svg class="strike" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M1 7.5 C 16 5.5, 31 8.5, 48 6.4 S 80 5.2, 99 6.8" /></svg></span><span>Images</span><span>Videos</span><span>News</span></div>
+                  <div class="fold">
+                    <div>
+                      <div class="ai-inner">
+                        <p class="ai-label"><span class="spark"></span>AI Overview</p>
+                        <p class="ai-text">Vaccines work by training the immune system to recognise a germ, so that it can respond
+                          quickly later. Most vaccines contain a weakened or inactive part of a germ, which prompts the body to
+                          make antibodies, and this protection can last for years.</p>
+                        <svg class="slash" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M4 92 C 30 66, 52 44, 96 6" /></svg>
+                      </div>
+                    </div>
                   </div>
+                  <p class="margin-note">AI Overview hidden</p>
+                  <ol class="results">
+                    <li>
+                      <span class="host">Northfield Medical Library</span>
+                      <span class="title">How vaccines teach your immune system</span>
+                      <span class="snippet">A plain guide to antibodies, memory cells, and why some vaccines need a booster.</span>
+                    </li>
+                    <li>
+                      <span class="host">Science Weekly</span>
+                      <span class="title">Fifty years of vaccine research, explained by the people who did it</span>
+                      <span class="snippet">Interviews with immunologists on what the trials showed and what is still unknown.</span>
+                    </li>
+                    <li>
+                      <span class="host">Riverside Public Health</span>
+                      <span class="title">Vaccine clinics and opening hours</span>
+                      <span class="snippet">Walk-in times for this week, and what to bring with you.</span>
+                    </li>
+                  </ol>
                 </div>
               </div>
-              <p class="margin-note" aria-hidden="true">AI Overview hidden</p>
-              <ol class="results">
-                <li>
-                  <span class="host">Northfield Medical Library</span>
-                  <span class="title">How vaccines teach your immune system</span>
-                  <span class="snippet">A plain guide to antibodies, memory cells, and why some vaccines need a booster.</span>
-                </li>
-                <li>
-                  <span class="host">Science Weekly</span>
-                  <span class="title">Fifty years of vaccine research, explained by the people who did it</span>
-                  <span class="snippet">Interviews with immunologists on what the trials showed and what is still unknown.</span>
-                </li>
-              </ol>
+              <div class="scene scene-images" id="scene-images" role="tabpanel" aria-labelledby="tab-images" hidden>
+                <p class="sr-only">On Google Images, Real Stuff hides two pictures that come from known AI image sites, and the grid closes the gaps.</p>
+                <div class="mock" aria-hidden="true">
+                  <div class="sheet-search"><span class="glass"></span>red fox in snow</div>
+                  <div class="sheet-tabs"><span>All</span><span class="struck">AI Mode<svg class="strike" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M1 7.5 C 16 5.5, 31 8.5, 48 6.4 S 80 5.2, 99 6.8" /></svg></span><span class="current">Images</span><span>Videos</span><span>News</span></div>
+                  <p class="margin-note">2 pictures from AI image sites hidden</p>
+                  <ul class="tiles">
+                    <li class="tile" style="--w:34%"><span class="photo p1"></span><span class="src">Northern Wildlife Trust</span></li>
+                    <li class="tile gone" style="--w:30%"><span class="photo ai1"></span><span class="src">Prompt Gallery</span><svg class="slash" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M4 92 C 30 66, 52 44, 96 6" /></svg></li>
+                    <li class="tile" style="--w:30%"><span class="photo p2"></span><span class="src">Fieldnotes Photo Club</span></li>
+                    <li class="tile" style="--w:28%"><span class="photo p3"></span><span class="src">Boreal Camera Club</span></li>
+                    <li class="tile" style="--w:36%"><span class="photo p4"></span><span class="src">Prairie Naturalist</span></li>
+                    <li class="tile gone" style="--w:30%"><span class="photo ai2"></span><span class="src">Neural Art Hub</span><svg class="slash" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M4 92 C 30 66, 52 44, 96 6" /></svg></li>
+                    <li class="tile" style="--w:32%"><span class="photo p5"></span><span class="src">Lakeside Photo Society</span></li>
+                    <li class="tile" style="--w:30%"><span class="photo p6"></span><span class="src">Winter Trails Journal</span></li>
+                    <li class="tile" style="--w:32%"><span class="photo p1 flip"></span><span class="src">Riverbend Birding</span></li>
+                  </ul>
+                </div>
+              </div>
+              <div class="scene scene-videos" id="scene-videos" role="tabpanel" aria-labelledby="tab-videos" hidden>
+                <p class="sr-only">On YouTube, Real Stuff hides two videos from channels on its list of AI channels.</p>
+                <div class="mock" aria-hidden="true">
+                  <div class="yt-search"><span class="yt-query">how to sharpen a kitchen knife</span><span class="yt-go"><span class="glass"></span></span></div>
+                  <div class="chips"><span class="on">All</span><span>Shorts</span><span>Videos</span><span>Unwatched</span></div>
+                  <p class="margin-note">2 videos from listed AI channels hidden</p>
+                  <ul class="vids">
+                    <li class="fold"><div><div class="vid"><span class="thumb ai1"><span class="len">8:02</span></span><span class="v-text"><span class="v-title">Chefs HATE This Knife Trick (Sharp in 10 Seconds)</span><span class="v-meta">Kitchen Facts Daily</span><span class="v-meta">2.1M views • 3 weeks ago</span></span><svg class="slash" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M4 92 C 30 66, 52 44, 96 6" /></svg></div></div></li>
+                    <li><div class="vid"><span class="thumb t1"><span class="len">14:37</span></span><span class="v-text"><span class="v-title">Sharpening a kitchen knife on a whetstone, start to finish</span><span class="v-meta">Hollow Oak Woodshop</span><span class="v-meta">412K views • 2 years ago</span></span></div></li>
+                    <li class="fold"><div><div class="vid"><span class="thumb ai2"><span class="len">6:15</span></span><span class="v-text"><span class="v-title">10 Knife Secrets That Will Blow Your Mind</span><span class="v-meta">Mind Blown Facts</span><span class="v-meta">860K views • 5 days ago</span></span><svg class="slash" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M4 92 C 30 66, 52 44, 96 6" /></svg></div></div></li>
+                    <li><div class="vid"><span class="thumb t2"><span class="len">9:48</span></span><span class="v-text"><span class="v-title">Honing or sharpening? What your steel actually does</span><span class="v-meta">Marta Cooks at Home</span><span class="v-meta">96K views • 1 year ago</span></span></div></li>
+                    <li><div class="vid"><span class="thumb t3"><span class="len">11:20</span></span><span class="v-text"><span class="v-title">Fixing a chipped blade without special tools</span><span class="v-meta">Hollow Oak Woodshop</span><span class="v-meta">58K views • 8 months ago</span></span></div></li>
+                  </ul>
+                </div>
+              </div>
+              <div class="scene scene-news" id="scene-news" role="tabpanel" aria-labelledby="tab-news" hidden>
+                <p class="sr-only">On a news site, with the news setting switched on, Real Stuff hides two stories that mention AI and leaves a bar with a Show button in their place.</p>
+                <div class="mock" aria-hidden="true">
+                  <div class="masthead"><span class="paper-name">The Daily Ledger</span><span class="sections"><span>Local</span><span>World</span><span>Business</span><span>Climate</span><span>Sport</span></span></div>
+                  <ol class="stories">
+                    <li><div class="story"><span class="s-title">Waterfront bike lanes approved after a year of debate</span><span class="s-dek">Work starts in the spring, and the council will review traffic after six months.</span></div></li>
+                    <li><div class="fold"><div><div class="story"><span class="s-title">Carmakers race to put AI assistants in every dashboard</span><span class="s-dek">Voice assistants will ship as standard in most new models next year.</span><svg class="slash" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M4 92 C 30 66, 52 44, 96 6" /></svg></div></div></div><div class="bar-demo"><div><div class="bar-in"><span>Hidden: mentions AI.</span><span class="show">Show</span></div></div></div></li>
+                    <li><div class="story"><span class="s-title">Heat pump rebates extended to the end of next year</span><span class="s-dek">Homeowners who already applied do not need to apply again.</span></div></li>
+                    <li><div class="fold"><div><div class="story"><span class="s-title">School board weighs rules for AI homework helpers</span><span class="s-dek">Parents and teachers will be asked for their views in January.</span><svg class="slash" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M4 92 C 30 66, 52 44, 96 6" /></svg></div></div></div><div class="bar-demo"><div><div class="bar-in"><span>Hidden: mentions AI.</span><span class="show">Show</span></div></div></div></li>
+                    <li><div class="story"><span class="s-title">Night market returns to the old rail yard</span><span class="s-dek">Forty stalls, live music, and later hours on Saturdays.</span></div></li>
+                  </ol>
+                </div>
+              </div>
+              </div>
             </div>
             <figcaption id="proof-caption">
-              <span class="caption-text">A Google results page with Real Stuff on.</span>
+              <span class="caption-text">Google search with Real Stuff on.</span>
               <button class="toggle" type="button" aria-controls="sheet" aria-pressed="true">Turn Real Stuff off</button>
             </figcaption>
           </figure>
@@ -325,31 +384,129 @@
     </footer>
     <script>
       (function () {
+        var fig = document.querySelector('.proof');
         var sheet = document.getElementById('sheet');
         var button = document.querySelector('.toggle');
         var caption = document.querySelector('.caption-text');
-        if (!sheet || !button) return;
+        if (!fig || !sheet || !button) return;
+        var tabs = Array.prototype.slice.call(fig.querySelectorAll('[role="tab"]'));
         var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        function set(on) {
-          sheet.setAttribute('data-state', on ? 'on' : 'off');
+        var DWELL = 5200;
+        var on = true;
+        var current = 0;
+        var touring = false;
+        var paused = false;
+        var hovering = false;
+        var visible = true;
+        var timer = 0;
+        var due = 0;
+        var left = 0;
+        fig.style.setProperty('--dwell', DWELL + 'ms');
+
+        function paint(state) { sheet.setAttribute('data-state', state ? 'on' : 'off'); }
+        function instantly(change) {
+          sheet.classList.add('instant');
+          change();
+          void sheet.offsetWidth;
+          sheet.classList.remove('instant');
+        }
+        function words() {
+          if (caption) caption.textContent = tabs[current].getAttribute(on ? 'data-on' : 'data-off');
+        }
+        function setOn(next) {
+          on = next;
+          paint(on);
           button.setAttribute('aria-pressed', on ? 'true' : 'false');
           button.textContent = on ? 'Turn Real Stuff off' : 'Turn Real Stuff on';
-          if (caption) caption.textContent = 'A Google results page with Real Stuff ' + (on ? 'on.' : 'off.');
+          words();
         }
+        // Show a page as the site serves it, then strike the AI out.
+        function select(index, animate) {
+          current = index;
+          tabs.forEach(function (tab, n) {
+            var chosen = n === index;
+            tab.setAttribute('aria-selected', chosen ? 'true' : 'false');
+            tab.tabIndex = chosen ? 0 : -1;
+            document.getElementById(tab.getAttribute('aria-controls')).hidden = !chosen;
+          });
+          words();
+          if (!on || !animate || still) return;
+          instantly(function () { paint(false); });
+          setTimeout(function () { if (on) paint(true); }, 450);
+        }
+
+        // One pass through the pages, then it stops. Hovering pauses it; any click or key ends it.
+        function schedule(ms) {
+          clearTimeout(timer);
+          left = ms;
+          due = Date.now() + ms;
+          timer = setTimeout(advance, ms);
+        }
+        function advance() {
+          select(current + 1, true);
+          if (current + 1 < tabs.length) schedule(DWELL);
+          else stopTour();
+        }
+        function stopTour() {
+          touring = false;
+          paused = false;
+          clearTimeout(timer);
+          fig.classList.remove('touring', 'paused');
+        }
+        function sync() {
+          if (!touring) return;
+          var hold = hovering || !visible;
+          if (hold && !paused) {
+            paused = true;
+            clearTimeout(timer);
+            left = Math.max(0, due - Date.now());
+            fig.classList.add('paused');
+          } else if (!hold && paused) {
+            paused = false;
+            fig.classList.remove('paused');
+            schedule(left);
+          }
+        }
+
+        tabs.forEach(function (tab, n) {
+          tab.addEventListener('click', function () {
+            stopTour();
+            if (n !== current) select(n, true);
+          });
+          tab.addEventListener('keydown', function (event) {
+            var to = null;
+            if (event.key === 'ArrowRight') to = (current + 1) % tabs.length;
+            else if (event.key === 'ArrowLeft') to = (current + tabs.length - 1) % tabs.length;
+            else if (event.key === 'Home') to = 0;
+            else if (event.key === 'End') to = tabs.length - 1;
+            if (to === null) return;
+            event.preventDefault();
+            stopTour();
+            select(to, true);
+            tabs[to].focus();
+          });
+        });
         button.addEventListener('click', function () {
-          set(sheet.getAttribute('data-state') !== 'on');
+          stopTour();
+          setOn(!on);
         });
+        fig.addEventListener('focusin', stopTour);
+        fig.addEventListener('mouseenter', function () { hovering = true; sync(); });
+        fig.addEventListener('mouseleave', function () { hovering = false; sync(); });
+
         if (still || !('IntersectionObserver' in window)) return;
-        // One moment: show the page as Google serves it, then strike the AI out once the sheet is in view.
-        sheet.classList.add('instant');
-        set(false);
-        requestAnimationFrame(function () {
-          requestAnimationFrame(function () { sheet.classList.remove('instant'); });
-        });
+        instantly(function () { paint(false); });
         var seen = new IntersectionObserver(function (entries) {
           if (!entries[0].isIntersecting) return;
           seen.disconnect();
-          setTimeout(function () { set(true); }, 650);
+          setTimeout(function () { if (on) paint(true); }, 650);
+          touring = true;
+          fig.classList.add('touring');
+          schedule(DWELL);
+          new IntersectionObserver(function (changes) {
+            visible = changes[0].intersectionRatio >= 0.3;
+            sync();
+          }, { threshold: [0, 0.3] }).observe(fig);
         }, { threshold: 0.6 });
         seen.observe(sheet);
       })();
