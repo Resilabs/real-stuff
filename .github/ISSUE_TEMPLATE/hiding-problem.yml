@@ -1,0 +1,44 @@
+name: Something was not hidden, or was hidden by mistake
+description: Report a page where Real Stuff missed something or hid the wrong thing.
+labels: [hiding]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Sites change their pages often, so reports like this are how the rules stay current.
+        Please remove anything personal from what you paste.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What happened?
+      options:
+        - Something that should be hidden was shown
+        - Something was hidden that should not be
+        - The page broke or looked wrong
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where?
+      description: The site, and the kind of page (search results, home feed, a video page).
+      placeholder: Google, search results for a question
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you see, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Page report
+      description: Open the Real Stuff popup on that page, press "Copy page report" and paste the result here. It lists the rules that matched and the page's address, and holds none of the page's content.
+      render: json
+  - type: input
+    id: version
+    attributes:
+      label: Browser and Real Stuff version
+      placeholder: Chrome 142, Real Stuff 1.0.0

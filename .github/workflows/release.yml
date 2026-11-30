@@ -1,0 +1,46 @@
+name: Release
+
+# Pushing a tag such as v1.0.0 runs every check, builds the public package (no
+# Pro) and attaches it to a GitHub release. The zip is what gets uploaded to
+# the Chrome Web Store. Nothing is published to the store from here.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: The tag has to match the version in package.json
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package.json version $version" >&2
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Type check, tests and public build
+        run: npm run check
+      - name: Install Chrome for Testing
+        run: |
+          npx @puppeteer/browsers install chrome@stable --path "$RUNNER_TEMP/browsers"
+          echo "CHROME_PATH=$(find "$RUNNER_TEMP/browsers" -type f -name chrome | head -1)" >> "$GITHUB_ENV"
+      - name: Browser run, public build first
+        run: npm run test:e2e
+      - name: Package
+        run: cd dist && zip -qr "../real-stuff-$VERSION.zip" .
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "real-stuff-$VERSION.zip" --title "Real Stuff $VERSION" --generate-notes

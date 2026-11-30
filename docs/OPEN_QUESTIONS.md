@@ -21,6 +21,8 @@ the numbering used there and in the first draft of this file.
 | Mixed image sites | The image list's stricter file (about 50 large sites that carry AI images among others) applies only with "Strict image filtering". | `scripts/import-data.ts` |
 | Dark mode (22) | Follows the system setting. | `static/ui.css` |
 | List updates (19) | A weekly job rebuilds the lists and opens a pull request when one changed. Nothing is fetched at run time. | `.github/workflows/update-lists.yml` |
+| Public build | The package for the store has no Pro: no settings section and no classifier code. Pro stays in the development build until it has an engine and a service. | `build.mjs`, the `.public.ts` files |
+| Statistics | Counts only, by day, group of sites and type. Each item counts once, also when filtering is switched off and on. | `src/shared/stats.ts`, `src/engine/hider.ts` |
 | Diagnostics (9, 21) | "Copy page report" in the popup: every rule that applies with its match count, what each module hid and why, scan counts and timings, classifier counts. | `src/content/boot.ts` |
 
 Also fixed after a re-read of the first draft: pages no longer re-read their
@@ -35,8 +37,10 @@ every push.
 Pro is built as far as the extension goes: licence key, plan check, the
 classifier client with limits and a cache, the check on long posts with Show
 bars, a written service contract, a development server and an evaluation
-script (docs/CLASSIFIER_API.md). What is open is everything behind the
-contract.
+script (docs/CLASSIFIER_API.md). It is left out of the public build
+(`npm run build`) and present in the development build (`npm run build:pro`).
+What is open is everything behind the contract. docs/LAUNCH.md lists the
+steps in order.
 
 ### 1. Which engine
 
@@ -181,8 +185,6 @@ Microsoft 365 and the PDF tools, and the Drive viewer frames.
 
 ### 16. Smaller things
 
-- Switching filtering off and on again counts the same items twice in
-  statistics.
 - The page report gives scan time per page, not per module.
 - Refreshing lists at run time from our own releases would be a sound second
   step for plain lists of ids and hosts; rule lists with scripted operators

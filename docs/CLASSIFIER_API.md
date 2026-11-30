@@ -7,7 +7,10 @@ contract on this page, so the engine behind the service can be a trained
 detector, a language model or a mix of both, and can change without a new
 release of the extension.
 
-No official service exists yet. `service/` holds the contract as a plain Node
+No official service exists yet, and the public build of the extension
+(`npm run build`) contains no classifier client at all. Everything on this
+page applies to the development build (`npm run build:pro`). `service/` holds
+the contract as a plain Node
 handler (`handler.mjs`), two engines (`engines.mjs`) and a development server
 (`dev-server.mjs`). The browser test runs the extension against that same
 handler, so what is written here is what is tested.
