@@ -15,7 +15,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { addToIndex, emptyIndex, parseLine, type SkipReason } from '../src/shared/cosmetic-syntax';
+import { buildRules } from './build-rules';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'data', 'generated');
@@ -99,30 +99,7 @@ function record(source: Source, dir: string, counts: Record<string, number>): vo
 
 /* ------------------------------ cosmetic rules ------------------------------ */
 
-const index = emptyIndex();
-const skipped: Record<string, Partial<Record<SkipReason, number>>> = {};
-
-function importRules(label: string, text: string, src: number): number {
-  let added = 0;
-  const tally = (skipped[label] ??= {});
-  for (const raw of text.split(/\r?\n/)) {
-    const result = parseLine(raw);
-    if (result.ok) {
-      addToIndex(index, result.line, src);
-      added++;
-    } else if (result.reason !== 'comment') {
-      tally[result.reason] = (tally[result.reason] ?? 0) + 1;
-    }
-  }
-  return added;
-}
-
-console.log('cosmetic rules');
-const own = importRules('own', readFileSync(join(ROOT, 'rules', 'core.rules'), 'utf8'), 0);
-console.log(`  own rules: ${own}`);
-
-console.log('  skipped lines by reason:', JSON.stringify(skipped));
-writeJson('cosmetic.json', index);
+const index = buildRules();
 
 /* -------------------------------- image hosts ------------------------------- */
 

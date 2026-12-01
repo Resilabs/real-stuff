@@ -25,10 +25,13 @@ Tick a box by changing `[ ]` to `[x]`.
 
 ### Needs you
 
-- [ ] **Live-site pass.** About an hour with `docs/SMOKE_TEST.md`. Load
-      `dist/` in Chrome, and for every row that fails paste the popup's page
-      report. Nothing has been checked against the real sites yet, so this
-      decides how much work is left.
+- [ ] **Live-site pass, the rest.** Google, YouTube, Bing, Spotify,
+      SoundCloud, a news site and Wikipedia were checked on 30 November
+      (results in `docs/SMOKE_TEST.md`). Still to check from your own
+      connection or account: run `npm run test:live` on your laptop (Reddit,
+      X and Hacker News block cloud networks), then the signed-in rows by
+      hand (Instagram, Facebook, Threads, TikTok, LinkedIn, Gmail, Microsoft
+      365) and YouTube Music, which refuses headless Chrome.
 - [ ] **AiSList.** The YouTube channel list is licensed for non-commercial
       use and a paid plan is coming. Ask its maintainer, or decide to ship
       without the list (`npm run data -- --without aislist`).
@@ -59,8 +62,8 @@ Tick a box by changing `[ ]` to `[x]`.
 
 ### Then
 
-- [ ] Fix whatever the live-site pass finds, and save trimmed copies of the
-      real pages as test fixtures.
+- [ ] Fix whatever the rest of the live-site pass finds. The 30 November
+      fixes have tests built from what the real pages showed.
 - [ ] Set the version in `package.json`, update `CHANGELOG.md`, and push the
       tag. The release workflow produces `real-stuff-<version>.zip`.
 - [ ] Upload the zip in the dashboard and paste the fields from

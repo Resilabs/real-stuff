@@ -36,6 +36,8 @@ duckduckgo.com##[data-testid="ai-toggle-integrated"]
 duckduckgo.com##[class*="search-input_duckAiSubmitWrapper"]
 duckduckgo.com##label:has(span[title="Duck.ai"])
 duckduckgo.com##div[data-react-module-id="wikinlp"]
+duckduckgo.com##a[href*="ia=chat"]
+duckduckgo.com##li:has(> a[href^="https://duck.ai"])
 duckduckgo.com#?#li span:has-text(/^(Search Assist|Duck\.ai)$/):upward(li)
 
 ! --- Brave Search: answer box and "ask" buttons

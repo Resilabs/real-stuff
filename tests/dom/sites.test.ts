@@ -137,6 +137,32 @@ describe('YouTube', () => {
     expect(hiddenIds()).toEqual(['expandable-metadata']);
   });
 
+  it('hides Shorts in the search grid by their whole cell, so no hole is left', async () => {
+    const short = (id: string, title: string) => `
+      <div id="${id}" class="ytGridShelfViewModelGridShelfItem">
+        <ytm-shorts-lockup-view-model-v2><ytm-shorts-lockup-view-model>
+          <a href="/shorts/${id}"><h3>${title}</h3></a><div>832K views</div>
+        </ytm-shorts-lockup-view-model></ytm-shorts-lockup-view-model-v2>
+      </div>`;
+    run(
+      'https://www.youtube.com/results?search_query=sad+cat+story',
+      `<grid-shelf-view-model><div class="ytGridShelfViewModelGridShelfRow">
+         ${short('s1', 'Sad Cat Story - AI Video #catstory #aivideo')}
+         ${short('s2', 'My cat meets the new kitten')}
+         ${short('s3', 'Nobody believed in them #catstory #aicat #cat')}
+       </div></grid-shelf-view-model>`,
+    );
+    await settle();
+    expect(hiddenIds()).toEqual(['s1', 's3']);
+  });
+
+  it('does not match a channel by a name made only of genre words', async () => {
+    worker.listed.add('channel-name:country blues');
+    run('https://www.youtube.com/', card('v1', 'Porch session', 'Country Blues', 'countrybluesporch'));
+    await settle();
+    expect(hiddenIds()).toEqual([]);
+  });
+
   it('shows nothing hidden on the watch history page', async () => {
     run('https://www.youtube.com/feed/history', card('v2', 'I let ChatGPT plan my week', 'Daily Vlogs', 'dailyvlogs'));
     await settle();
@@ -158,6 +184,11 @@ describe('YouTube', () => {
     expect(worker.counts).toEqual([{ n: 1, kind: 'video', platform: 'YouTube' }]);
     ctx!.scanner.runNow();
     expect(worker.counts).toHaveLength(1); // one warning per video
+  });
+
+  it('warns for an AI hashtag in the title when the description is empty', () => {
+    run('https://www.youtube.com/watch?v=abc', watch('No description has been added to this video.').replace('Top 10 ocean facts', 'Sad Cat Story #catstory #aivideo'));
+    expect(overlays()).toBe(1);
   });
 
   it("warns for YouTube's own disclosure", () => {
@@ -321,6 +352,28 @@ describe('music services', () => {
     );
     await settle();
     expect(hiddenIds()).toEqual(['s1']); // a song merely titled like a listed artist stays
+  });
+
+  it('does not match by a name made only of genre words, such as an account called LoFi', async () => {
+    worker.listed.add('artist-name:lofi');
+    worker.listed.add('artist-name:lofi chill');
+    run(
+      'https://soundcloud.com/search?q=lofi',
+      `<ul><li id="s1" class="soundList__item"><a class="soundTitle__username">LoFi</a><a class="soundTitle__title">LoFi Chill</a></li></ul>`,
+    );
+    await settle();
+    expect(hiddenIds()).toEqual([]);
+  });
+
+  it('hides Spotify rows and cards that Spotify itself tags "AI Persona"', async () => {
+    run(
+      'https://open.spotify.com/search/xania',
+      `<div id="card" data-testid="top-result-card"><a href="/artist/${'C'.repeat(22)}">Xania Monet</a><span data-encore-id="tag">AI Persona</span></div>
+       <div id="row1" data-testid="tracklist-row"><a href="/artist/${'C'.repeat(22)}">Xania Monet</a><span data-encore-id="tag">AI Persona</span></div>
+       <div id="row2" data-testid="tracklist-row"><a href="/artist/${'D'.repeat(22)}">Real Band</a><span data-encore-id="tag">Explicit</span></div>`,
+    );
+    await settle();
+    expect(hiddenIds()).toEqual(['card', 'row1']);
   });
 });
 

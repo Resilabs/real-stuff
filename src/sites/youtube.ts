@@ -3,6 +3,7 @@ import { queryAll, rawText } from '../engine/dom';
 import type { HideReason } from '../engine/hider';
 import { showOverlay, type OverlayAction, type OverlayHandle } from '../engine/overlay';
 import { commentsSuggestAi, findAiHashtag } from '../detect/signals';
+import { isGenericName } from '../shared/generic-names';
 import { LIMITS, loadLists, saveLists } from '../shared/settings';
 
 /**
@@ -23,6 +24,10 @@ const CARD_SELECTOR = [
   'ytd-playlist-video-renderer',
   'ytd-reel-item-renderer',
   'yt-lockup-view-model',
+  // Shorts in search results and shelves. The grid cell is hidden so no hole is left.
+  '.ytGridShelfViewModelGridShelfItem',
+  'ytm-shorts-lockup-view-model-v2',
+  'ytm-shorts-lockup-view-model',
 ].join(',');
 
 const AI_SUMMARY_SELECTOR = '#expandable-metadata, expandable-metadata';
@@ -61,6 +66,8 @@ const DESCRIPTION_SELECTOR = [
   'ytd-expandable-video-description-body-renderer',
   '#structured-description',
 ].join(',');
+/** Some uploaders put their hashtags in the title and leave the description empty. */
+const WATCH_TITLE_SELECTOR = 'ytd-watch-metadata #title';
 const SHORTS_CAPTION_SELECTOR = 'yt-reel-metapanel-view-model, #metapanel, #overlay.ytd-reel-video-renderer';
 
 const isWatch = () => location.pathname.startsWith('/watch');
@@ -144,14 +151,16 @@ export function youtubeModule(ctx: PageContext): void {
       }
     }
     for (const name of names) {
-      // The name list comes from music projects. Short single-word names collide with human creators.
-      if (name.length < 8 && !name.includes(' ')) continue;
+      // The name list comes from music projects. Short single-word names and plain genre words collide with human creators.
+      if ((name.length < 8 && !name.includes(' ')) || isGenericName(name)) continue;
       const listed = ctx.check('channel-name', name);
       if (listed) return 'channel';
       if (listed === undefined) pending = true;
     }
     const verdict = ctx.judge(text);
     if (verdict) return verdict;
+    // Tags such as #aicat or #aivideogenerator carry no standalone "AI" for the keyword check to find.
+    if (findAiHashtag(text)) return 'hashtag';
     return pending ? undefined : null;
   };
 
@@ -249,8 +258,8 @@ export function youtubeModule(ctx: PageContext): void {
       }
     }
 
-    // 2. Hashtags in the description or Shorts caption
-    const caption = queryAll(document, isShorts() ? SHORTS_CAPTION_SELECTOR : DESCRIPTION_SELECTOR)
+    // 2. Hashtags in the title, the description or the Shorts caption
+    const caption = queryAll(document, isShorts() ? SHORTS_CAPTION_SELECTOR : `${DESCRIPTION_SELECTOR}, ${WATCH_TITLE_SELECTOR}`)
       .filter((node) => !node.closest('ytd-comments, #comments'))
       .map((node) => rawText(node))
       .join(' ');

@@ -74,8 +74,9 @@ Requires Node 22 or newer.
     npm run build:pro    # writes dist/ with Pro, for development
     npm run check        # type check, tests, public build
     npm run test:e2e     # real Chrome against local fixtures (needs openssl and Chrome for Testing; point CHROME_PATH at it)
+    npm run test:live    # dist/ in Chrome against the real sites, see docs/SMOKE_TEST.md
 
-The browser run needs Chrome for Testing (`npx @puppeteer/browsers install
+The browser runs need Chrome for Testing (`npx @puppeteer/browsers install
 chrome@stable`), because current releases of regular Chrome ignore the
 command-line flag that loads an unpacked extension.
 
@@ -86,7 +87,8 @@ The blocklists in `data/generated/` are committed, so a build needs no network.
 `npm run data` rebuilds them from the upstream lists named in
 `data/sources.json` and pins the versions in `data/generated/sources.lock.json`.
 `npm run data -- --without aislist` leaves out the one list that is licensed
-for non-commercial use only (see Data sources).
+for non-commercial use only (see Data sources). After editing
+`rules/core.rules`, `npm run rules` rebuilds just the rules, offline.
 
 To try the Pro path:
 

@@ -1,5 +1,6 @@
 import type { PageContext } from '../engine/context';
 import { queryAll, rawText } from '../engine/dom';
+import { isGenericName } from '../shared/generic-names';
 import type { LookupKind } from '../shared/messages';
 
 /**
@@ -31,6 +32,8 @@ interface MusicService {
   platformFlag?: (player: Element) => boolean;
   /** Hide every row on the current page (for example an artist page the service marks as AI). */
   hideWholePage?: () => boolean;
+  /** The service itself marks this row or card as AI. */
+  rowFlag?: (row: Element) => boolean;
 }
 
 const SEPARATORS = /\s*[•·,&;|]\s*|\s+(?:feat\.?|ft\.?|with|x|vs\.?)\s+/i;
@@ -54,7 +57,8 @@ export function namesIn(text: string): string[] {
 function nameRefs(nodes: Element[]): Ref[] {
   const names = new Set<string>();
   for (const node of nodes) {
-    for (const name of namesIn(rawText(node))) names.add(name);
+    // Names made only of genre words ("lofi", "soul tunes") belong to too many real people to match by name.
+    for (const name of namesIn(rawText(node))) if (!isGenericName(name)) names.add(name);
     if (names.size >= 16) break;
   }
   return [...names].map((value) => ({ kind: 'artist-name' as const, value }));
@@ -88,6 +92,8 @@ const spotify: MusicService = {
     queryAll(document, 'aside [data-encore-id="listRow"][aria-labelledby="listrow-title-GenerativeAI"]').some(
       (row) => row.getClientRects().length > 0,
     ),
+  // Rows and cards that Spotify tags "AI Persona", whether or not the artist is on a list.
+  rowFlag: (row) => queryAll(row, '[data-encore-id="tag"]').some((tag) => rawText(tag).toLowerCase() === 'ai persona'),
   // Artist pages that Spotify marks with an "AI Persona" button.
   hideWholePage: () =>
     /^\/artist\/[0-9A-Za-z]{22}(?:\/|$)/.test(location.pathname) &&
@@ -179,7 +185,7 @@ function runService(ctx: PageContext, service: MusicService): void {
       kind: 'track',
       key: () => (wholePage ? 'page' : ''),
       decide: (row) => {
-        if (wholePage) return 'label';
+        if (wholePage || service.rowFlag?.(row)) return 'label';
         const answer = listed(row);
         if (answer === undefined) return undefined;
         return answer ? 'artist' : null;

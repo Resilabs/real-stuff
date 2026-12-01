@@ -4,6 +4,23 @@
 
 Getting ready for the first public release.
 
+- First pass on the live sites (see the end of `docs/SMOKE_TEST.md`), and
+  `npm run test:live` to repeat it. Fixed what it found:
+  - YouTube: Shorts in search results and shelves are filtered. They sit in a
+    new grid layout that was never scanned.
+  - YouTube: feed cards tagged #aicat, #aivideogenerator and other AI
+    hashtags are hidden even without the word "AI" in them.
+  - YouTube: a video with an AI hashtag in its title gets the warning when its
+    description is empty.
+  - DuckDuckGo: the "Ask Duck.ai" link beside the tabs and the "Duck.ai" menu
+    item are hidden.
+  - Spotify: rows and cards that Spotify itself tags "AI Persona" are hidden,
+    whether or not the artist is on a list.
+  - Music services and YouTube: names made only of genre words, such as
+    "lofi" or "soul tunes", are no longer matched by name, so people who
+    happen to use them are not hidden.
+- `npm run rules` rebuilds the rules file after editing `rules/core.rules`
+  without downloading the lists again.
 - The public build has no Pro. `npm run build` leaves out the Pro section of
   settings and all code that talks to a classifier service, and fails if any
   slips in. `npm run build:pro` keeps them for development.

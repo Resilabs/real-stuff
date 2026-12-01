@@ -1,11 +1,15 @@
 # Live-site smoke test
 
-The automated tests use fixture pages. This checklist is the manual pass on
-the real sites, which has not been done yet (OPEN_QUESTIONS 8). It takes about
-an hour.
+The automated tests use fixture pages. This checklist is the pass on the real
+sites. `npm run build && npm run test:live` does the sites that need no
+account: it loads `dist/` into Chrome, opens each page, and prints the
+extension's page report plus any AI entry point still on screen. The rows that
+need an account are done by hand. A first pass was done on 30 November 2026;
+see the end of this file.
 
-Setup: `npm install && npm run build`, open `chrome://extensions`, enable
-Developer mode, "Load unpacked", choose `dist/`. Pin the toolbar icon.
+Setup for the manual rows: `npm install && npm run build`, open
+`chrome://extensions`, enable Developer mode, "Load unpacked", choose `dist/`.
+Pin the toolbar icon.
 
 For every row: the listed thing is gone, the badge counts it, and switching
 "Filter this site" off in the popup brings it back without a reload.
@@ -96,3 +100,27 @@ service `http://localhost:8787`, press "Save and check", and switch on
 | X | Open one long post on its own page | Not sent (`classifier.asked` stays 0). |
 | Facebook, Gmail, a blog | Browse with the switch on | `classifier.on` is false in the page report. Nothing is sent. |
 | Any | Stop the service, keep browsing | Nothing breaks and nothing is hidden by the classifier. |
+
+## Live pass, 30 November 2026
+
+Run from a cloud network, so some sites answered with a bot check. Those are
+listed as not checked; nothing was signed in to and no bot check was answered.
+Google was checked in an ordinary browser by running the extension's own
+Google code inside the live results page.
+
+| Where | Result |
+| --- | --- |
+| Google search | Pass. AI Overview, the AI Mode tab and button, the new "Ask anything" box and "New thread" gone; all 7 organic results stay. "Hide AI" switch beside "People also ask". An AI answer opened in "People also ask" became the "AI answer hidden." bar. |
+| Google Images | Pass. All 100 tiles expose their source site and grid cell. craiyon.com and stockcake.com tiles are on the default list; DeviantArt, ArtStation, Pinterest and Etsy only in Strict. |
+| Bing | Pass. The AI Mode (Copilot Search) tab is gone. |
+| DuckDuckGo | Fixed. "Ask Duck.ai" beside the tabs and "Duck.ai" in the menu were showing; two rules added. Results page itself not checked (bot check). |
+| YouTube search | Fixed. Shorts in the new grid shelf were never scanned, so Shorts titled "AI Video #aivideo" or tagged #aicat stayed. YouTube's AI "Summary" under each result is hidden. |
+| YouTube, listed channel | Pass. Videos by a listed channel ("Bolero Encantado") are hidden from search. Its channel card and its Shorts stay, because search Shorts carry no channel handle. |
+| YouTube Shorts page | Pass. "This video is tagged #aivideo." card with Home and Subscriptions. |
+| YouTube watch page | Fixed. Hashtags in the title were ignored when the description was empty. Re-check live (YouTube started a bot check partway through). |
+| Spotify | Pass, then improved. Listed artists (The Velvet Sundown, Breaking Rust) hidden; "The Velvet Showdown" stays. Rows Spotify itself tags "AI Persona" are now hidden too, listed or not. |
+| SoundCloud | Fixed. A 2017 account called "LoFi" was hidden because the list has an artist called "lofi". Names made only of genre words ("lofi", "soul tunes", 26 in all) are no longer matched by name. Listed artists still hidden. |
+| A news site (NPR) | Pass. Stands down by default; with the news setting on, 12 AI stories hidden. |
+| The Verge | 7 AI stories hidden by default: it is not on the major news list, so it is treated like any other site. |
+| Wikipedia, chatgpt.com | Pass. Real Stuff stands down. |
+| Not checked | Reddit, X, Hacker News, Brave, Ecosia, Yahoo, IMDb, Amazon, eBay (blocked the cloud network); YouTube Music (refuses headless Chrome); Instagram, Facebook, Threads, TikTok, LinkedIn, Gmail, Microsoft 365, Apple Music (need an account). |
