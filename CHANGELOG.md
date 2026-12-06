@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.0, 6 December 2026
 
-Getting ready for the first public release.
+The first release, submitted to the Chrome Web Store.
 
 - First pass on the live sites (see the end of `docs/SMOKE_TEST.md`), and
   `npm run test:live` to repeat it. Fixed what it found:

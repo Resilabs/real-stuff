@@ -32,9 +32,9 @@ Tick a box by changing `[ ]` to `[x]`.
       X and Hacker News block cloud networks), then the signed-in rows by
       hand (Instagram, Facebook, Threads, TikTok, LinkedIn, Gmail, Microsoft
       365) and YouTube Music, which refuses headless Chrome.
-- [ ] **AiSList.** The YouTube channel list is licensed for non-commercial
-      use and a paid plan is coming. Ask its maintainer, or decide to ship
-      without the list (`npm run data -- --without aislist`).
+- [x] **AiSList.** Shipped in 1.0.0, which is free with no purchases
+      (decided 6 December 2026). The licence (CC BY-NC 4.0) has to be
+      settled with its maintainer before Pro is sold.
 - [ ] **Approve the drafts.** `store/LISTING.md`, `site/privacy.html` and
       `site/index.html`. Fill in the contact address and the date in the
       policy.
@@ -64,8 +64,8 @@ Tick a box by changing `[ ]` to `[x]`.
 
 - [ ] Fix whatever the rest of the live-site pass finds. The 30 November
       fixes have tests built from what the real pages showed.
-- [ ] Set the version in `package.json`, update `CHANGELOG.md`, and push the
-      tag. The release workflow produces `real-stuff-<version>.zip`.
+- [x] Set the version in `package.json`, update `CHANGELOG.md`, and push the
+      tag (v1.0.0). The release workflow produces `real-stuff-<version>.zip`.
 - [ ] Upload the zip in the dashboard and paste the fields from
       `store/LISTING.md`.
 - [ ] Publish to a private list of testers first. Then switch to public.

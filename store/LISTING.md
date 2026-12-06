@@ -14,6 +14,10 @@ use tarun@resilabs.com.
 - The developer account's email cannot be changed after the account is
   created. Use an address you will keep.
 - The account also needs a publisher name and a confirmed contact email.
+- The Account tab asks whether you are a trader under EU law (selling or
+  acting for a business). Resilabs is a company, so "trader" is the likely
+  answer, and a trader's address and phone are shown on the listing to EU
+  users. That is a legal call for you to make.
 - Upload `real-stuff.zip`, made by `npm run zip`.
 
 ## Store listing
@@ -39,7 +43,7 @@ so that phrase should not lead the name. Use it in the description instead.
     • Search: AI Overviews, AI Mode and assistant answers on Google, Bing, DuckDuckGo, Brave, Ecosia and Yahoo. Image results from known AI image sites.
     • Video: videos from listed AI channels, AI summaries and Ask buttons on YouTube and TikTok. A warning on videos that are labelled or tagged as AI.
     • Social: posts with the platform's AI label or AI hashtags on X, Instagram, Facebook, Threads, Reddit and Pinterest. Grok and Reddit Answers.
-    • Music: listed AI artists on Spotify, YouTube Music, SoundCloud and Apple Music. Their tracks are skipped.
+    • Music: listed AI artists on Spotify, YouTube Music, SoundCloud and Apple Music, and artists Spotify itself tags "AI Persona". Their tracks are skipped.
     • Everywhere else: embedded AI chat widgets, and list entries that mention AI, tucked behind a bar with a Show button.
     • Optional, off until you switch it on: Gemini in Gmail and Google Docs, Copilot in Microsoft 365, AI assistants in PDF tools, AI summaries on Amazon and eBay, AI-related posts on LinkedIn and stories on news sites.
 
@@ -64,8 +68,8 @@ so that phrase should not lead the name. Use it in the description instead.
     GOOD TO KNOW
     The keyword filter is a topic filter. It hides posts that mention AI, including ones written by people, and it cannot spot AI-made content that carries no label and is on no list. Sites change their pages often. If something is not hidden, the popup has a "Copy page report" button for reporting it.
 
-**Category**: the closest fit in the dashboard's list. A tools or interface
-category suits it better than privacy.
+**Category**: Functionality & UI (under "Make Chrome Yours"). If the
+dashboard's list has no such entry, Tools (under "Productivity").
 
 **Language**: English.
 
