@@ -35,24 +35,31 @@ so that phrase should not lead the name. Use it in the description instead.
 
 **Description**
 
-    Real Stuff hides the AI slop and keeps the real stuff.
+The store rejected the first version (8 December 2026, "Yellow Argon") for
+listing too many sites. Its rule: name no more than five sites or brands, and
+link to a page for the full list. This version names three, once each, and
+keeps "AI" to the few places that need it.
 
-    It removes AI answers, built-in AI assistants and AI-made content from the sites you use every day, so you see what people made.
+    Real Stuff hides AI slop and keeps the real stuff.
+
+    It removes machine-written answers, built-in assistants and generated content from the sites you use every day, so you see what people made.
 
     WHAT IT HIDES
-    • Search: AI Overviews, AI Mode and assistant answers on Google, Bing, DuckDuckGo, Brave, Ecosia and Yahoo. Image results from known AI image sites.
-    • Video: videos from listed AI channels, AI summaries and Ask buttons on YouTube and TikTok. A warning on videos that are labelled or tagged as AI.
-    • Social: posts with the platform's AI label or AI hashtags on X, Instagram, Facebook, Threads, Reddit and Pinterest. Grok and Reddit Answers.
-    • Music: listed AI artists on Spotify, YouTube Music, SoundCloud and Apple Music, and artists Spotify itself tags "AI Persona". Their tracks are skipped.
-    • Everywhere else: embedded AI chat widgets, and list entries that mention AI, tucked behind a bar with a Show button.
-    • Optional, off until you switch it on: Gemini in Gmail and Google Docs, Copilot in Microsoft 365, AI assistants in PDF tools, AI summaries on Amazon and eBay, AI-related posts on LinkedIn and stories on news sites.
+    • Search: AI Overviews and AI Mode on Google, the same kind of answers on other major search engines, and image results from known image-generator sites.
+    • Video: videos from channels on a community list of synthetic-video channels, automatic summaries and "Ask" buttons on YouTube, and a warning before videos labelled or tagged as synthetic.
+    • Social: posts that carry the platform's own label for synthetic content or matching hashtags, and the assistants built into feeds.
+    • Music: artists on community lists of machine-made music projects, on Spotify and other streaming services. Their tracks are skipped.
+    • Everywhere else: embedded chat assistants, and list entries that mention AI, tucked behind a bar with a Show button.
+    • Optional, off until you switch it on: assistants in mail, documents and PDF tools, automatic summaries on shopping sites, and related posts on professional networks and news sites.
+
+    Every supported site is listed at https://www.realstuff.online/#hides
 
     HOW IT DECIDES
-    Real Stuff does not guess who wrote something. It works from signals you can check: the AI labels that platforms add, open community lists of AI channels, artists and image sites, and a keyword filter for posts that mention AI. Balanced mode skips names that are also ordinary words, such as Claude or Gemini, and the filter stands down when you search for an AI topic yourself.
+    Real Stuff does not guess who wrote something. It works from signals you can check: labels that platforms add, open community lists of channels, artists and image sites, and a keyword filter for posts that mention AI. Balanced mode skips product names that are also ordinary words, and the filter stands down when you search for the topic yourself.
 
     YOU ARE IN CONTROL
     • One switch per group of sites, plus a switch for the current site and the current page in the popup.
-    • Your own keywords, YouTube channels to hide or always show, and phrases that are never an AI mention.
+    • Your own keywords, channels to hide or always show, and phrases that never count as a mention.
     • A list of sites to leave alone, and a box for rules of your own.
     • An optional schedule, so filtering runs only during the hours you choose.
     • Everything applies at once, without reloading, and anything hidden can be shown again.
@@ -63,10 +70,8 @@ so that phrase should not lead the name. Use it in the description instead.
     OPEN LISTS
     Every list it uses is open, community-maintained and credited in the extension's settings.
 
-    Guides and answers: https://realstuff.online
-
     GOOD TO KNOW
-    The keyword filter is a topic filter. It hides posts that mention AI, including ones written by people, and it cannot spot AI-made content that carries no label and is on no list. Sites change their pages often. If something is not hidden, the popup has a "Copy page report" button for reporting it.
+    The keyword filter is a topic filter. It hides posts on the topic, including ones written by people, and it cannot spot machine-made content that carries no label and is on no list. Sites change their pages often. If something is not hidden, the popup has a "Copy page report" button for reporting it.
 
 **Category**: Functionality & UI (under "Make Chrome Yours"). If the
 dashboard's list has no such entry, Tools (under "Productivity").
